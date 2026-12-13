@@ -370,6 +370,7 @@ class BookingFavoriteWorkerAvailabilitySerializer(serializers.Serializer):
 
 
 class BookingCreateSerializer(serializers.Serializer):
+    duplicate_confirmation_token = serializers.CharField(required=False, max_length=2048)
     service_id = serializers.IntegerField()
     address_id = serializers.IntegerField()
 
@@ -433,6 +434,7 @@ class BookingCreateSerializer(serializers.Serializer):
                 validated_data.get('voucher_code') or ''
             ).strip() or None,
             payment_method=validated_data['payment_method'],
+            duplicate_confirmation_token=validated_data.get('duplicate_confirmation_token'),
         )
 
 

@@ -8,8 +8,6 @@ from rest_framework.exceptions import ValidationError
 from django.db.models import OuterRef, Q, Subquery
 from django.db import transaction
 from rest_framework.parsers import MultiPartParser, FormParser
-from django.conf import settings
-from apps.common.cloudinary_storage import upload_image
 
 from .models import Complaint, ComplaintAttachment, ComplaintIssueType, ComplaintProposal
 
@@ -24,6 +22,9 @@ from apps.notifications.services import notify_admins_customer_complaint
 from apps.worker.discipline_service import APPEAL_CODE
 
 from .permissions import IsComplaintOwnerOrAdmin
+from .attachments import validate_attachment_limits, uploaded_complaint_images
+from .policy import complaint_stage
+from apps.bookings.models import BookingSchedule
 
 from .schemas import (
     COMPLAINT_CANCEL_SCHEMA,
@@ -44,16 +45,6 @@ from .serializers import (
 )
 
 
-ALLOWED_IMAGE_TYPES = (
-    "image/jpeg",
-    "image/png",
-    "image/webp",
-)
-
-MAX_IMAGE_SIZE = 5 * 1024 * 1024
-MAX_ATTACHMENTS = 5
-
-
 @COMPLAINT_ISSUE_TYPE_SCHEMA
 class ComplaintIssueTypeListView(generics.ListAPIView):
     """
@@ -67,6 +58,13 @@ class ComplaintIssueTypeListView(generics.ListAPIView):
 
     serializer_class = ComplaintIssueTypeSerializer
 
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        schedule = getattr(self, 'policy_schedule', None)
+        if schedule:
+            context.update(policy_schedule=schedule, policy_booking=schedule.booking)
+        return context
+
     def get_queryset(self):
         role = get_user_role(self.request.user)
 
@@ -79,6 +77,13 @@ class ComplaintIssueTypeListView(generics.ListAPIView):
         )
 
         stage = self.request.query_params.get("stage")
+        schedule_id = self.request.query_params.get('schedule')
+        if schedule_id and role == 'CUSTOMER':
+            self.policy_schedule = get_object_or_404(
+                BookingSchedule.objects.select_related('booking__service'),
+                pk=schedule_id, booking__customer=self.request.user,
+            )
+            stage = complaint_stage(self.policy_schedule.booking, self.policy_schedule)
 
         if stage:
             queryset = queryset.filter(
@@ -234,46 +239,17 @@ class ComplaintListCreateView(generics.ListCreateAPIView):
                 status=400,
             )
 
-        if len(files) > MAX_ATTACHMENTS:
-            return Response(
-                {"attachments": [f"Tối đa {MAX_ATTACHMENTS} ảnh."]},
-                status=400,
-            )
-
-        for f in files:
-            if f.content_type not in ALLOWED_IMAGE_TYPES:
-                return Response(
-                    {"attachments": [f"File {f.name} không đúng định dạng ảnh."]},
-                    status=400,
-                )
-            if f.size > MAX_IMAGE_SIZE:
-                return Response(
-                    {"attachments": [f"File {f.name} vượt quá 5MB."]},
-                    status=400,
-                )
-
+        validate_attachment_limits(files)
         with transaction.atomic():
             serializer = self.get_serializer(data=request.data)
             serializer.is_valid(raise_exception=True)
-
-            complaint = serializer.save()
-
-            for f in files:
-                up = upload_image(
-                    f,
-                    folder=settings.CLOUDINARY_COMPLAINT_IMAGE_FOLDER,
-                    public_id_prefix="complaint",
-                    field_name="attachments",
-                )
-                ComplaintAttachment.objects.create(
-                    complaint=complaint,
-                    file=up["url"],
-                    public_id=up["public_id"],
-                    file_type=f.content_type or "",
-                )
-
-            if complaint.reporter_role == Complaint.ReporterRole.CUSTOMER:
-                notify_admins_customer_complaint(complaint)
+            with uploaded_complaint_images(files) as uploads:
+                complaint = serializer.save()
+                ComplaintAttachment.objects.bulk_create([
+                    ComplaintAttachment(complaint=complaint, **upload) for upload in uploads
+                ])
+                if complaint.reporter_role == Complaint.ReporterRole.CUSTOMER:
+                    notify_admins_customer_complaint(complaint)
 
         # Báo realtime SAU khi đã lưu xong ảnh để admin thấy đủ ảnh.
         push_complaint_changed(complaint.id)
@@ -511,7 +487,7 @@ class ComplaintAttachmentUploadView(
 
         if complaint.reporter_role == Complaint.ReporterRole.CUSTOMER:
             raise ValidationError({
-                "file": "Vui lòng gửi ảnh cùng phản hồi cho yêu cầu bổ sung trong hồ sơ.",
+                "file": "Vui lòng gửi minh chứng cùng phản hồi cho yêu cầu bổ sung trong hồ sơ.",
             })
 
         if complaint.status not in (
@@ -527,34 +503,11 @@ class ComplaintAttachmentUploadView(
                 }
             )
 
-        if complaint.attachments.count() >= MAX_ATTACHMENTS:
-            raise ValidationError(
-                {
-                    "file": (
-                        f"Tối đa {MAX_ATTACHMENTS} ảnh."
-                    )
-                }
-            )
-
         f = self.request.FILES.get("file")
         
         if f is None:
             raise ValidationError({"file": "Thiếu file ảnh."})
-        if f.content_type not in ALLOWED_IMAGE_TYPES:
-            raise ValidationError({"file": "Chỉ nhận ảnh jpeg, png, webp."})
-        if f.size > MAX_IMAGE_SIZE:
-            raise ValidationError({"file": "Ảnh vượt quá 5MB."})
-
-        up = upload_image(
-            f,
-            folder=settings.CLOUDINARY_COMPLAINT_IMAGE_FOLDER,
-            public_id_prefix="complaint",
-            field_name="file",
-        )
-        serializer.save(
-            complaint=complaint,
-            file=up["url"],
-            public_id=up["public_id"],
-            file_type=f.content_type or "",
-        )
+        validate_attachment_limits([f], complaint.attachments.all())
+        with uploaded_complaint_images([f]) as uploads:
+            serializer.save(complaint=complaint, **uploads[0])
         push_complaint_changed(complaint.pk)

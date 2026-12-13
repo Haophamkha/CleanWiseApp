@@ -33,8 +33,10 @@ COMPLAINT_LIST_CREATE_SCHEMA = extend_schema_view(
         operation_id='complaint_create',
         summary='Tạo khiếu nại mới',
         description=(
-            'Khách hàng hoặc nhân viên chọn loại sự cố, nhập mô tả chi tiết '
-            'không bắt buộc và có thể đính kèm file. Nhân viên bắt buộc gắn '
+            'Khách hàng chọn loại sự cố, một requested_resolution, nhập mô tả '
+            'và gửi attachments qua multipart (tối đa 5 ảnh 5MB/ảnh và 2 video 50MB/video). '
+            'Mọi khiếu nại mới của khách bắt buộc ít nhất 1 ảnh và 1 video. API kiểm tra hạn theo buổi; '
+            'vấn đề ứng dụng cần occurred_at. Nhân viên bắt buộc gắn '
             'đúng buổi làm việc (schedule) mình đã nhận.'
         ),
         tags=['Complaint'],
