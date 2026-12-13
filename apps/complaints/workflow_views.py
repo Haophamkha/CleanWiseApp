@@ -12,7 +12,7 @@ from apps.notifications.realtime import push_complaint_changed
 from apps.vouchers.models import Voucher
 
 from . import workflow
-from .attachments import MAX_COMPLAINT_ATTACHMENTS, validate_complaint_image
+from .attachments import validate_complaint_media
 from .models import Complaint, ComplaintProposal as Proposal
 from .serializers import ComplaintDetailSerializer
 
@@ -59,8 +59,8 @@ class CustomerWorkflowSerializer(serializers.Serializer):
     proposal_id = serializers.IntegerField(min_value=1, required=False)
     request_id = serializers.IntegerField(min_value=1, required=False)
     attachments = serializers.ListField(
-        child=serializers.FileField(validators=[validate_complaint_image]),
-        max_length=MAX_COMPLAINT_ATTACHMENTS, required=False,
+        child=serializers.FileField(validators=[validate_complaint_media]),
+        max_length=7, required=False,
     )
 
     def validate(self, data):

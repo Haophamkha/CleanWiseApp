@@ -13,10 +13,26 @@ from rest_framework import serializers
 
 from apps.common.cloudinary_storage import ensure_cloudinary_configured, upload_image
 
-from .models import Service, ServiceImage
+from .models import Service, ServiceImage, ServiceGroup
+from .codes import validate_business_code
 from .utils import extract_cloudinary_public_id
 
 logger = logging.getLogger(__name__)
+
+
+class ServiceGroupSerializer(serializers.ModelSerializer):
+    code = serializers.CharField(max_length=150)
+
+    class Meta:
+        model = ServiceGroup
+        fields = ['id', 'code', 'name', 'is_active']
+        read_only_fields = ['id', 'is_active']
+
+    def validate_code(self, value):
+        value = validate_business_code(value)
+        if ServiceGroup.objects.filter(code__iexact=value).exists():
+            raise serializers.ValidationError('Mã nhóm đã tồn tại. Vui lòng chọn nhóm đã có.')
+        return value
 
 
 # ============================================================
@@ -173,6 +189,8 @@ class ServiceOptionImageUploadSerializer(serializers.Serializer):
 
 
 class ServiceAdminWriteSerializer(serializers.ModelSerializer):
+    # Custom validation normalizes before checking uniqueness.
+    code = serializers.CharField(max_length=255)
     images = serializers.ListField(
         child=ServiceImageFileField(),
         required=False,
@@ -231,6 +249,10 @@ class ServiceAdminWriteSerializer(serializers.ModelSerializer):
         if self.instance and value != self.instance.code.upper():
             raise serializers.ValidationError('Không thể thay đổi mã định danh của dịch vụ đã tạo.')
 
+        if self.instance:
+            return self.instance.code
+        value = validate_business_code(value)
+
         queryset = Service.objects.filter(code__iexact=value)
 
         if self.instance:
@@ -244,7 +266,12 @@ class ServiceAdminWriteSerializer(serializers.ModelSerializer):
         return value
 
     def validate_section_code(self, value):
-        return value.strip().upper()
+        if self.instance and value.strip().upper() == self.instance.section_code.strip().upper():
+            return self.instance.section_code
+        group = ServiceGroup.objects.filter(code__iexact=value.strip(), is_active=True).first()
+        if not group:
+            raise serializers.ValidationError('Vui lòng chọn nhóm có sẵn hoặc tạo nhóm mới trước khi lưu dịch vụ.')
+        return group.code
 
     def validate_form_schema(self, value):
         if isinstance(value, str):

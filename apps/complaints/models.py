@@ -2,6 +2,7 @@
 
 from django.conf import settings
 from django.db import models
+from django.core.validators import MinValueValidator
 from apps.common.codes import generate_code
 
 class ComplaintIssueType(models.Model):
@@ -25,12 +26,19 @@ class ComplaintIssueType(models.Model):
     # "Khách không trả tiền" (chỉ nhân viên mới hợp lý) và ngược lại.
     applies_to = models.CharField(max_length=20, choices=AppliesTo.choices, default=AppliesTo.ANY)
     is_active = models.BooleanField(default=True)
+    policy_kind = models.CharField(max_length=12, default='OTHER', choices=[
+        ('OTHER', 'Vấn đề khác'), ('QUALITY', 'Chất lượng dịch vụ'),
+        ('LOSS', 'Mất tài sản'), ('DAMAGE', 'Hư hỏng tài sản'),
+        ('WORKER', 'Nhân viên'), ('PAYMENT', 'Thanh toán'), ('APP', 'Ứng dụng'),
+    ])
+    complaint_hours = models.PositiveIntegerField(null=True, blank=True, validators=[MinValueValidator(1)])
+    sort_order = models.PositiveIntegerField(default=100)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         db_table = 'complaint_issue_types'
-        ordering = ['stage', 'name']
+        ordering = ['sort_order', 'name', 'pk']
 
     def __str__(self):
         return self.name
@@ -100,6 +108,8 @@ class Complaint(models.Model):
     content = models.TextField(blank=True, default='')
     status = models.CharField(max_length=30, choices=Status.choices, default=Status.PENDING)
     requested_resolution = models.CharField(max_length=12, choices=RequestedResolution.choices, blank=True, default='')
+    policy_snapshot = models.JSONField(default=dict, blank=True)
+    occurred_at = models.DateTimeField(null=True, blank=True)
     assigned_to = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
         related_name='assigned_complaints',

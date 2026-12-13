@@ -343,6 +343,7 @@ def create_booking(
     preferred_worker_id=None,
     payment_method,
     actor=None,
+    duplicate_confirmation_token=None,
 ):
     """
     Tạo Booking và Payment trong cùng một transaction.
@@ -408,6 +409,19 @@ def create_booking(
         )
 
     schedules = build_booking_schedules(service, service_data)
+    # Serialize booking creation for this customer, including requests with different keys.
+    type(customer).objects.select_for_update().get(pk=customer.pk)
+    if actor is None or actor.pk == customer.pk:
+        from .duplicate_service import require_duplicate_confirmation
+        require_duplicate_confirmation(
+            customer=customer, service=service, schedules=schedules,
+            intent={
+                'service_id': service_id, 'address_id': address_id,
+                'delivery_address_id': delivery_address_id, 'service_data': service_data,
+                'payment_method': payment_method, 'voucher_code': voucher_code,
+                'preferred_worker_id': preferred_worker_id, 'note': note,
+            }, token=duplicate_confirmation_token,
+        )
     _validate_payment_method(
         payment_method, form_schema=service.form_schema, sessions_count=len(schedules),
     )

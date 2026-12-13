@@ -2,6 +2,21 @@
 from django.db import models
 
 
+class ServiceGroup(models.Model):
+    code = models.CharField(max_length=150, unique=True)
+    name = models.CharField(max_length=255)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'service_groups'
+        ordering = ['name', 'code']
+        constraints = [models.UniqueConstraint(models.functions.Upper('code'), name='service_group_code_ci_unique')]
+
+    def __str__(self):
+        return f'{self.name} ({self.code})'
+
+
 class Service(models.Model):
     code = models.CharField(max_length=255, unique=True)
     section_code = models.CharField(max_length=150)

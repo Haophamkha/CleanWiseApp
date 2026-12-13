@@ -3,6 +3,7 @@ from rest_framework import generics, permissions, status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from django.conf import settings
+from django.db import IntegrityError, transaction
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import serializers
 from cloudinary.exceptions import Error as CloudinaryError
@@ -14,7 +15,9 @@ from apps.bookings.schedule_builder import get_booking_policy
 
 from apps.common.permissions import IsAdminRole
 
-from .models import Service
+from .models import Service, ServiceGroup
+from .codes import validate_business_code
+from .serializers import ServiceGroupSerializer
 from .schemas import (
     ADMIN_SERVICE_DETAIL_SCHEMA,
     ADMIN_SERVICE_LIST_CREATE_SCHEMA,
@@ -33,6 +36,34 @@ from apps.common.cache_utils import versioned_key
 
 SERVICES_NS = 'services'
 SERVICES_TTL = 60 * 15
+
+
+class AdminServiceGroupListCreateView(generics.GenericAPIView):
+    permission_classes = [IsAdminRole]
+    serializer_class = ServiceGroupSerializer
+    parser_classes = [JSONParser, FormParser, MultiPartParser]
+
+    def get(self, request):
+        groups = ServiceGroup.objects.all()
+        return Response({'data': self.get_serializer(groups, many=True).data})
+
+    def post(self, request):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            with transaction.atomic():
+                group = serializer.save()
+        except IntegrityError:
+            raise serializers.ValidationError({'code': 'Mã nhóm đã tồn tại. Vui lòng chọn nhóm đã có.'})
+        return Response({'message': 'Đã tạo nhóm dịch vụ.', 'data': self.get_serializer(group).data}, status=201)
+
+
+class AdminServiceCodeCheckView(generics.GenericAPIView):
+    permission_classes = [IsAdminRole]
+
+    def get(self, request):
+        code = validate_business_code(request.query_params.get('code', ''))
+        return Response({'data': {'code': code, 'available': not Service.objects.filter(code__iexact=code).exists()}})
 
 
 class AdminServiceOptionImageUploadView(generics.GenericAPIView):
@@ -161,7 +192,13 @@ class AdminServiceListCreateView(generics.GenericAPIView):
     def post(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        service = serializer.save()
+        try:
+            with transaction.atomic():
+                service = serializer.save()
+        except IntegrityError:
+            if Service.objects.filter(code__iexact=serializer.validated_data['code']).exists():
+                raise serializers.ValidationError({'code': 'Mã dịch vụ đã tồn tại.'})
+            raise
         return Response({
             'message': 'Tạo dịch vụ thành công.',
             'data': ServiceDetailSerializer(service).data,

@@ -19,7 +19,7 @@ from apps.wallets import earning_service, refund_service
 from apps.wallets.models import WalletTransaction, WorkerEarning
 from apps.worker.models import BookingAssignment
 
-from .attachments import MAX_COMPLAINT_ATTACHMENTS, uploaded_complaint_images
+from .attachments import validate_attachment_limits, uploaded_complaint_images
 from .models import Complaint, ComplaintAttachment, ComplaintEvent as Event, ComplaintProposal as Proposal
 from .resolution_service import apply_outcome, net_schedule_refunded, preview_outcome
 from .worker_statement import request_statement
@@ -376,16 +376,13 @@ def submit_supplement(complaint, actor, data):
         'Yêu cầu bổ sung đã thay đổi hoặc đã được gửi. Vui lòng tải lại hồ sơ.',
     )
     attachments = data.get('attachments', [])
-    require(
-        not attachments or complaint.attachments.count() + len(attachments) <= MAX_COMPLAINT_ATTACHMENTS,
-        f'Tối đa {MAX_COMPLAINT_ATTACHMENTS} ảnh cho một khiếu nại.',
-    )
+    validate_attachment_limits(attachments, complaint.attachments.all())
     with uploaded_complaint_images(attachments) as uploads:
         ComplaintAttachment.objects.bulk_create([
             ComplaintAttachment(complaint=complaint, **upload) for upload in uploads
         ])
         record(complaint, actor, Event.Kind.REPLY,
-               data.get('message') or f'Đã bổ sung {len(attachments)} ảnh minh chứng.')
+               data.get('message') or f'Đã bổ sung {len(attachments)} tệp minh chứng.')
 
 
 def handle_customer(complaint, actor, data):

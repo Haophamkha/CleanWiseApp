@@ -17,7 +17,8 @@ from apps.worker import discipline_service
 from apps.worker.models import WorkerDisciplineCase
 
 from . import resolution_service
-from .attachments import validate_complaint_image
+from .attachments import validate_complaint_media, IMAGE_TYPES, VIDEO_TYPES, validate_attachment_limits
+from .policy import complaint_stage, issue_policy, validate_customer_policy
 from .models import (
     Complaint,
     ComplaintAttachment,
@@ -31,12 +32,20 @@ AUTO_CANCEL_COMPLAINT_HOURS = getattr(settings, 'AUTO_CANCEL_COMPLAINT_HOURS', 7
 
 class ComplaintIssueTypeSerializer(serializers.ModelSerializer):
     stage_label = serializers.CharField(source='get_stage_display', read_only=True)
+    policy = serializers.SerializerMethodField()
+
+    def get_policy(self, obj):
+        request = self.context.get('request')
+        return issue_policy(obj, booking=self.context.get('policy_booking'),
+                            schedule=self.context.get('policy_schedule'),
+                            reporter_role=get_user_role(request.user) if request else 'CUSTOMER')
 
     class Meta:
         model = ComplaintIssueType
         fields = [
             'id', 'code', 'name', 'description', 'stage', 'stage_label',
             'applies_to', 'is_active',
+            'policy_kind', 'complaint_hours', 'sort_order', 'policy',
         ]
         read_only_fields = ['id', 'stage_label']
 
@@ -48,14 +57,14 @@ class ComplaintAttachmentSerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'file', 'file_type', 'created_at']
 
     def validate_file(self, value):
-        return validate_complaint_image(value)
+        return validate_complaint_media(value)
 
 
 class ComplaintCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Complaint
         fields = ['id', 'code', 'booking', 'schedule', 'issue_type', 'content', 'discipline_case',
-                  'requested_resolution']
+                  'requested_resolution', 'occurred_at']
         read_only_fields = ['id', 'code']
 
     def validate_booking(self, booking):
@@ -157,7 +166,21 @@ class ComplaintCreateSerializer(serializers.ModelSerializer):
             ).exists():
                 raise serializers.ValidationError({'schedule': 'Buổi làm việc này không thuộc về bạn.'})
 
-        stage = self._stage_for(booking, issue_type)
+        if role == 'CUSTOMER':
+            if not attrs.get('requested_resolution'):
+                raise serializers.ValidationError({'requested_resolution': 'Vui lòng chọn một mong muốn xử lý.'})
+            if not attrs.get('content', '').strip():
+                raise serializers.ValidationError({'content': 'Vui lòng mô tả chi tiết vấn đề.'})
+            self._policy_snapshot = validate_customer_policy(
+                issue=issue_type, booking=booking, schedule=schedule, occurred_at=attrs.get('occurred_at'),
+            )
+            files = getattr(request, 'FILES', {}).getlist('attachments') if hasattr(getattr(request, 'FILES', None), 'getlist') else []
+            validate_attachment_limits(files)
+            has_image = any(f.content_type in IMAGE_TYPES for f in files)
+            has_video = any(f.content_type in VIDEO_TYPES for f in files)
+            if not has_image or not has_video:
+                raise serializers.ValidationError({'attachments': 'Vui lòng đính kèm ít nhất 1 ảnh và 1 video minh chứng.'})
+        stage = complaint_stage(booking, schedule) if role == 'CUSTOMER' else self._stage_for(booking, issue_type)
         if issue_type.stage != ComplaintIssueType.Stage.ANY and issue_type.stage != stage:
             raise serializers.ValidationError({
                 'issue_type': 'Loại sự cố này không phù hợp với trạng thái hiện tại của booking.'
@@ -209,7 +232,8 @@ class ComplaintCreateSerializer(serializers.ModelSerializer):
         role = get_user_role(request.user)
         booking = validated_data['booking']
         schedule = validated_data.get('schedule')
-        stage = self._stage_for(booking, validated_data['issue_type'])
+        stage = (complaint_stage(booking, schedule) if role == 'CUSTOMER'
+                 else self._stage_for(booking, validated_data['issue_type']))
         worker = self._infer_worker(role=role, user=request.user, schedule=schedule)
 
         # complaint.code được Complaint.save() tự sinh.
@@ -218,6 +242,7 @@ class ComplaintCreateSerializer(serializers.ModelSerializer):
             reporter_role=role,
             worker=worker,
             stage=stage,
+            policy_snapshot=getattr(self, '_policy_snapshot', {}),
             **validated_data,
         )
         record_booking_activity(
@@ -331,6 +356,7 @@ class ComplaintDetailSerializer(serializers.ModelSerializer):
             'requested_resolution', 'requested_resolution_label', 'assigned_to', 'assigned_to_name', 'assigned_at',
             'next_update_at', 'events', 'proposal', 'scheduled_start', 'actual_start', 'can_manage_workflow',
             'schedule_status', 'supplement', 'worker_statement', 'redo_earnings',
+            'policy_snapshot', 'occurred_at',
         ]
         read_only_fields = fields
 
