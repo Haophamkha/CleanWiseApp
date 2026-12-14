@@ -359,6 +359,10 @@ CELERY_BROKER_TRANSPORT_OPTIONS = {
 PUSH_NOTIFICATIONS_ENABLED = os.environ.get('PUSH_NOTIFICATIONS_ENABLED', '1') == '1'
 
 CELERY_BEAT_SCHEDULE = {
+    'check-complaint-deadlines': {
+        'task': 'apps.complaints.tasks.check_complaint_deadlines_task',
+        'schedule': 60.0,
+    },
     'expire-unclaimed-schedules': {
         'task': 'apps.worker.tasks.expire_unclaimed_schedules_task',
         'schedule': 60.0,

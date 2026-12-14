@@ -137,6 +137,7 @@ class ComplaintListCreateView(generics.ListCreateAPIView):
 
     def get_queryset(self):
         queryset = Complaint.objects.select_related(
+            'sla',
             "reporter",
             "worker",
             "booking",
@@ -230,6 +231,16 @@ class ComplaintListCreateView(generics.ListCreateAPIView):
 
         return ComplaintListSerializer
 
+    def list(self, request, *args, **kwargs):
+        result = super().list(request, *args, **kwargs)
+        if (get_user_role(request.user) == 'ADMIN' or request.user.is_superuser) and isinstance(result.data, list):
+            result.data.sort(key=lambda item: (
+                (item.get('sla') or {}).get('priority', 6),
+                str((item.get('sla') or {}).get('due_at') or '9999'),
+                item['id'],
+            ))
+        return result
+
     def create(self, request, *args, **kwargs):
         files = request.FILES.getlist("attachments")
         # Multipart text parts are kept in POST, separate from uploaded files.
@@ -248,8 +259,7 @@ class ComplaintListCreateView(generics.ListCreateAPIView):
                 ComplaintAttachment.objects.bulk_create([
                     ComplaintAttachment(complaint=complaint, **upload) for upload in uploads
                 ])
-                if complaint.reporter_role == Complaint.ReporterRole.CUSTOMER:
-                    notify_admins_customer_complaint(complaint)
+                notify_admins_customer_complaint(complaint)
 
         # Báo realtime SAU khi đã lưu xong ảnh để admin thấy đủ ảnh.
         push_complaint_changed(complaint.id)

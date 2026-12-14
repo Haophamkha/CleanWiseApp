@@ -256,6 +256,12 @@ class ComplaintCreateSerializer(serializers.ModelSerializer):
         return complaint
     
 class ComplaintListSerializer(serializers.ModelSerializer):
+    sla = serializers.SerializerMethodField()
+
+    def get_sla(self, obj):
+        from .sla import serialize
+        return serialize(obj)
+
     booking_code = serializers.CharField(source='booking.booking_code', read_only=True)
     schedule_sequence_no = serializers.IntegerField(
         source='schedule.sequence_no', read_only=True, default=None,
@@ -275,16 +281,20 @@ class ComplaintListSerializer(serializers.ModelSerializer):
             'reporter_role', 'issue_type', 'issue_type_code', 'issue_type_name',
             'stage', 'stage_label', 'status',
             'reporter_name', 'worker', 'worker_name',
-            'status_label', 'created_at', 'workflow_status',
+            'status_label', 'created_at', 'workflow_status', 'sla',
         ]
         
         
 class ComplaintEventSerializer(serializers.ModelSerializer):
     label = serializers.CharField(source='get_kind_display')
+    actor_name = serializers.SerializerMethodField()
+
+    def get_actor_name(self, obj):
+        return (obj.actor.get_full_name() or obj.actor.username) if obj.actor_id else 'Hệ thống'
 
     class Meta:
         model = ComplaintEvent
-        fields = ['id', 'kind', 'label', 'message', 'is_public', 'created_at']
+        fields = ['id', 'kind', 'label', 'message', 'is_public', 'created_at', 'actor_name']
 
 
 class ComplaintProposalSerializer(serializers.ModelSerializer):
@@ -308,6 +318,18 @@ class ComplaintProposalSerializer(serializers.ModelSerializer):
 
 
 class ComplaintDetailSerializer(serializers.ModelSerializer):
+    sla = serializers.SerializerMethodField()
+    can_supervise_sla = serializers.SerializerMethodField()
+
+    def get_sla(self, obj):
+        from .sla import serialize
+        request = self.context.get('request')
+        return serialize(obj, admin=bool(request and (get_user_role(request.user) == 'ADMIN' or request.user.is_superuser)))
+
+    def get_can_supervise_sla(self, obj):
+        request = self.context.get('request')
+        return bool(request and request.user.is_superuser)
+
     booking_code = serializers.CharField(source='booking.booking_code', read_only=True)
     customer_id = serializers.IntegerField(source='booking.customer_id', read_only=True)
     customer_name = serializers.CharField(source='booking.customer.get_full_name', read_only=True)
@@ -356,13 +378,13 @@ class ComplaintDetailSerializer(serializers.ModelSerializer):
             'requested_resolution', 'requested_resolution_label', 'assigned_to', 'assigned_to_name', 'assigned_at',
             'next_update_at', 'events', 'proposal', 'scheduled_start', 'actual_start', 'can_manage_workflow',
             'schedule_status', 'supplement', 'worker_statement', 'redo_earnings',
-            'policy_snapshot', 'occurred_at',
+            'policy_snapshot', 'occurred_at', 'sla', 'can_supervise_sla',
         ]
         read_only_fields = fields
 
     def get_events(self, obj):
         request = self.context.get('request')
-        events = obj.events.all()
+        events = obj.events.select_related('actor').all()
         if not (request and (get_user_role(request.user) == 'ADMIN' or request.user.is_superuser)):
             events = events.filter(is_public=True)
         return ComplaintEventSerializer(events, many=True).data
@@ -400,8 +422,7 @@ class ComplaintDetailSerializer(serializers.ModelSerializer):
 
     def get_can_manage_workflow(self, obj):
         request = self.context.get('request')
-        return bool(request and obj.assigned_to_id and
-                    (request.user.pk == obj.assigned_to_id or request.user.is_superuser))
+        return bool(request and (get_user_role(request.user) == 'ADMIN' or request.user.is_superuser))
 
     def get_booking_is_cash(self, obj):
         return any(p.method == 'CASH' for p in obj.booking.payments.all())
@@ -458,6 +479,8 @@ class ComplaintResolveSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError('Khiếu nại đã đóng, không thể xử lý lại.')
 
         outcome = attrs.get('outcome')
+        if attrs['status'] in (Complaint.Status.RESOLVED, Complaint.Status.REJECTED) and not (attrs.get('resolution_note') or '').strip():
+            raise serializers.ValidationError({'resolution_note': 'Vui lòng nhập căn cứ xử lý khiếu nại.'})
         if c.discipline_case_id:
             if outcome:
                 raise serializers.ValidationError({'outcome': 'Khiếu nại điểm tín nhiệm chỉ xử lý điểm và hồ sơ.'})
@@ -476,6 +499,10 @@ class ComplaintResolveSerializer(serializers.ModelSerializer):
 
     def update(self, instance, validated_data):
         request = self.context['request']
+        from . import sla
+        if validated_data['status'] in (Complaint.Status.RESOLVED, Complaint.Status.REJECTED):
+            sla.mark_decision(instance)
+            sla.mark_closed(instance)
         instance.status = validated_data['status']
         instance.resolution_note = validated_data.get('resolution_note', instance.resolution_note)
 
@@ -513,6 +540,10 @@ class ComplaintResolveSerializer(serializers.ModelSerializer):
                                               note='Đã xác nhận nhân viên thực hiện buổi làm.', now=timezone.now())
 
         instance.save()
+        if instance.status in (Complaint.Status.RESOLVED, Complaint.Status.REJECTED):
+            ComplaintEvent.objects.create(complaint=instance, actor=request.user,
+                kind='CLOSE' if instance.status == Complaint.Status.RESOLVED else 'REJECT',
+                message=instance.resolution_note or '', is_public=True)
         return instance
 
 
@@ -526,6 +557,8 @@ class ComplaintCancelSerializer(serializers.Serializer):
         if complaint.status != Complaint.Status.PENDING:
             raise serializers.ValidationError('Chỉ có thể hủy khiếu nại đang chờ xử lý.')
 
+        from .sla import mark_closed
+        mark_closed(complaint)
         complaint.status = Complaint.Status.CANCELLED
         complaint.save(update_fields=['status'])
         return complaint

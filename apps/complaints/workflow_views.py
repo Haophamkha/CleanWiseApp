@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.generics import get_object_or_404
 from rest_framework.response import Response
@@ -84,13 +85,67 @@ class AdminComplaintWorkflowView(APIView):
     @transaction.atomic
     def post(self, request, pk):
         complaint = get_object_or_404(
-            Complaint.objects.select_for_update(), pk=pk, reporter_role=Complaint.ReporterRole.CUSTOMER,
+            Complaint.objects.select_for_update(), pk=pk,
         )
         serializer = AdminWorkflowSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        if complaint.reporter_role == 'WORKER' and serializer.validated_data['action'] not in ('CLAIM', 'ACK', 'VERIFY'):
+            raise serializers.ValidationError('Thao tác này chỉ áp dụng cho quy trình khiếu nại khách hàng.')
         workflow.handle_admin(complaint, request.user, serializer.validated_data)
         push_complaint_changed(complaint.pk)
         return Response(ComplaintDetailSerializer(complaint, context={'request': request}).data)
+
+
+class AdminSLASerializer(serializers.Serializer):
+    action = serializers.ChoiceField(choices=['URGENT', 'REASSIGN', 'REQUEST_EXTENSION', 'APPROVE_EXTENSION', 'REJECT_EXTENSION'])
+    reason = serializers.CharField(max_length=1000, required=False)
+    stage = serializers.ChoiceField(choices=['RESPONSE', 'DECISION', 'COMPLETION'], required=False)
+    new_due_at = serializers.DateTimeField(required=False)
+    assigned_to = serializers.PrimaryKeyRelatedField(queryset=get_user_model().objects.all(), required=False)
+    extension_id = serializers.IntegerField(min_value=1, required=False)
+
+    def validate(self, data):
+        required = {
+            'URGENT': ('reason',), 'REASSIGN': ('reason', 'assigned_to'),
+            'REQUEST_EXTENSION': ('reason', 'stage', 'new_due_at'),
+            'APPROVE_EXTENSION': ('extension_id',), 'REJECT_EXTENSION': ('extension_id', 'reason'),
+        }
+        for key in required[data['action']]:
+            if key not in data:
+                raise serializers.ValidationError({key: 'Vui lòng nhập thông tin này.'})
+        return data
+
+
+class AdminComplaintSLAView(APIView):
+    permission_classes = [IsAdminRole]
+
+    @transaction.atomic
+    def post(self, request, pk):
+        from .sla import manage
+        complaint = get_object_or_404(Complaint.objects.select_for_update(), pk=pk)
+        body = AdminSLASerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        manage(complaint, request.user, body.validated_data)
+        push_complaint_changed(complaint.pk)
+        return Response(ComplaintDetailSerializer(complaint, context={'request': request}).data)
+
+
+class AdminComplaintSLASummaryView(APIView):
+    permission_classes = [IsAdminRole]
+
+    def get(self, request):
+        from .sla import serialize
+        counts = {'due_soon': 0, 'overdue': 0, 'completed_late': 0}
+        today = timezone.localdate()
+        counts['today_total'] = Complaint.objects.filter(created_at__date=today).count()
+        counts['today_date'] = today.isoformat()
+        keys = {'DUE_SOON': 'due_soon', 'OVERDUE': 'overdue', 'COMPLETED_LATE': 'completed_late'}
+        for complaint in Complaint.objects.select_related('sla').only('id', 'status', 'next_update_at', 'sla').all():
+            state = serialize(complaint)
+            key = keys.get(state['status']) if state else None
+            if key:
+                counts[key] += 1
+        return Response(counts)
 
 
 class CustomerComplaintWorkflowView(APIView):
