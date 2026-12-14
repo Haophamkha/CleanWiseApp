@@ -1,7 +1,7 @@
 # apps/complaints/models.py
 
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 from django.core.validators import MinValueValidator
 from apps.common.codes import generate_code
 
@@ -142,11 +142,18 @@ class Complaint(models.Model):
 
     def save(self, *args, **kwargs):
         # Chỉ sinh mã khi tạo mới. Khiếu nại cũ được điền mã bằng migration bên dưới.
-        if self._state.adding and not self.code:
+        creating = self._state.adding
+        if creating and not self.code:
             self.code = generate_code(
                 'KN', lambda c: Complaint.objects.filter(code=c).exists(),
             )
-        super().save(*args, **kwargs)
+        if creating:
+            with transaction.atomic():
+                super().save(*args, **kwargs)
+                from .sla import initialize
+                initialize(self)
+        else:
+            super().save(*args, **kwargs)
         
     def __str__(self):
         return f'{self.booking} - {self.issue_type.name}'
@@ -172,6 +179,7 @@ class ComplaintAttachment(models.Model):
 
 class ComplaintEvent(models.Model):
     class Kind(models.TextChoices):
+        SLA = 'SLA', 'Thời hạn xử lý'
         CLAIM = 'CLAIM', 'Tiếp nhận'
         ACK = 'ACK', 'Phản hồi của CSKH'
         REQUEST = 'REQUEST', 'Yêu cầu bổ sung thông tin'
@@ -265,3 +273,46 @@ class ComplaintProposal(models.Model):
                 name='complaint_one_active_proposal',
             ),
         ]
+
+
+class ComplaintSLA(models.Model):
+    complaint = models.OneToOneField(Complaint, on_delete=models.CASCADE, related_name='sla')
+    policy_version = models.CharField(max_length=30, default='2026-12-v1')
+    started_at = models.DateTimeField()
+    legacy_grace = models.BooleanField(default=False)
+    urgent = models.BooleanField(default=False)
+    response_due_at = models.DateTimeField(db_index=True)
+    decision_due_at = models.DateTimeField(db_index=True)
+    first_response_at = models.DateTimeField(null=True, blank=True)
+    decision_at = models.DateTimeField(null=True, blank=True)
+    completion_started_at = models.DateTimeField(null=True, blank=True)
+    completion_due_at = models.DateTimeField(null=True, blank=True)
+    supplement_due_at = models.DateTimeField(null=True, blank=True)
+    reporter_reply_started_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    breached_stages = models.JSONField(default=list, blank=True)
+
+
+class ComplaintSLAExtension(models.Model):
+    complaint = models.ForeignKey(Complaint, on_delete=models.CASCADE, related_name='sla_extensions')
+    stage = models.CharField(max_length=12, choices=[('RESPONSE', 'Phản hồi'), ('DECISION', 'Phương án'), ('COMPLETION', 'Thực hiện')])
+    old_due_at = models.DateTimeField()
+    new_due_at = models.DateTimeField()
+    reason = models.CharField(max_length=1000)
+    status = models.CharField(max_length=12, default='PENDING', choices=[('PENDING', 'Chờ duyệt'), ('APPROVED', 'Đã duyệt'), ('REJECTED', 'Từ chối')])
+    requested_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
+    reviewed_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+', null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['complaint'], condition=models.Q(status='PENDING'), name='complaint_one_pending_extension')]
+
+
+class ComplaintSLAAlert(models.Model):
+    complaint = models.ForeignKey(Complaint, on_delete=models.CASCADE, related_name='sla_alerts')
+    key = models.CharField(max_length=200)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['complaint', 'key'], name='complaint_sla_alert_once')]

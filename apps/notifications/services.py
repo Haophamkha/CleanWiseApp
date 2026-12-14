@@ -44,16 +44,17 @@ def create_notification(user, title, message, type=Notification.Type.SYSTEM,
 
 def create_notification_with_push(user, title, message, type=Notification.Type.SYSTEM,
                                   related_booking=None, related_schedule=None,
-                                  extra_data=None, target=''):
+                                  extra_data=None, target='', related_complaint=None):
     notif = create_notification(user, title, message, type, related_booking, related_schedule,
                                 navigation_source=(extra_data or {}).get('source', 'mine'),
-                                target=target)
+                                target=target, related_complaint=related_complaint)
     payload = {
         'notification_id': notif.id,
         'type': type,
         'target': notif.target,
         'booking_id': related_booking.id if related_booking else None,
         'schedule_id': related_schedule.id if related_schedule else None,
+        'complaint_id': related_complaint.id if related_complaint else None,
         **(extra_data or {}),
     }
     transaction.on_commit(
@@ -501,7 +502,8 @@ def notify_admins_withdraw_review(withdraw_id, note):
 def notify_admins_customer_complaint(complaint):
     user_model = get_user_model()
     admins = user_model.objects.filter(Q(role=user_model.Role.ADMIN) | Q(is_superuser=True), is_active=True)
-    title = Truncator(f'Khiếu nại mới từ {display_name(complaint.reporter)}').chars(150)
+    role_label = 'nhân viên' if complaint.reporter_role == 'WORKER' else 'khách hàng'
+    title = Truncator(f'Khiếu nại mới từ {role_label} {display_name(complaint.reporter)}').chars(150)
     for admin in admins:
         create_notification(
             admin, title, f'Mã hồ sơ {complaint.code}',

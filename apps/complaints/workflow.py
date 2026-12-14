@@ -270,6 +270,9 @@ def finish(complaint, proposal, actor, data):
 
 
 def close(complaint, actor, status, message):
+    from .sla import mark_closed, mark_decision
+    mark_decision(complaint)
+    mark_closed(complaint)
     complaint.status = status
     complaint.resolution_note = message
     complaint.resolved_by = actor
@@ -286,19 +289,12 @@ def handle_admin(complaint, actor, data):
     action = data['action']
     message = data.get('message', '')
     proposal = complaint.proposals.first()
-    if action == 'CLAIM':
-        require(complaint.status in (Complaint.Status.PENDING, Complaint.Status.IN_REVIEW)
-                and complaint.assigned_to_id is None, 'Hồ sơ đã có người phụ trách hoặc đã đóng.')
-        complaint.assigned_to = actor
-        complaint.assigned_at = timezone.now()
+    require(complaint.status in (Complaint.Status.PENDING, Complaint.Status.IN_REVIEW), 'Hồ sơ đã đóng.')
+    if complaint.status == Complaint.Status.PENDING:
         complaint.status = Complaint.Status.IN_REVIEW
-        complaint.save(update_fields=['status', 'assigned_to', 'assigned_at'])
-        record(complaint, actor, Event.Kind.CLAIM, 'CSKH đã tiếp nhận hồ sơ.')
+        complaint.save(update_fields=['status'])
+    if action == 'CLAIM':
         return
-    require(complaint.assigned_to_id, 'Cần nhận hồ sơ trước khi xử lý.')
-    if complaint.assigned_to_id != actor.pk and not actor.is_superuser:
-        raise PermissionDenied('Chỉ người phụ trách mới có thể cập nhật hồ sơ.')
-    require(complaint.status == Complaint.Status.IN_REVIEW, 'Hồ sơ không còn ở trạng thái đang xem xét.')
     if action in ('COMPLETE', 'SCHEDULE_REDO'):
         require(proposal and proposal.pk == data.get('proposal_id'), 'Phương án đã thay đổi. Tải lại hồ sơ.')
         if action == 'SCHEDULE_REDO':
@@ -310,15 +306,21 @@ def handle_admin(complaint, actor, data):
         request_statement(complaint, message, data['worker_due_at'])
         return
     if action == 'REQUEST':
+        from .sla import initialize
+        sla = initialize(complaint)
+        sla.supplement_due_at = timezone.now() + timedelta(hours=24)
+        sla.save(update_fields=['supplement_due_at'])
+        message += f'\nVui lòng bổ sung trong 24 giờ, trước {timezone.localtime(sla.supplement_due_at):%H:%M %d/%m/%Y}.'
         record(complaint, actor, Event.Kind.REQUEST, message)
         notify(complaint, 'Cần bổ sung thông tin khiếu nại', message)
         return
     if action == 'ACK':
+        from .sla import mark_response
         next_update = data.get('next_update_at')
-        require(next_update or complaint.next_update_at or complaint.events.filter(kind=Event.Kind.ACK).exists(),
-                'Chọn thời gian phản hồi dự kiến.')
         if next_update:
             require(next_update > timezone.now(), 'Thời gian phản hồi phải ở trong tương lai.')
+        mark_response(complaint)
+        if next_update:
             complaint.next_update_at = next_update
             complaint.save(update_fields=['next_update_at'])
         record(complaint, actor, Event.Kind.ACK, message)
@@ -343,6 +345,10 @@ def handle_admin(complaint, actor, data):
               f'{message}\nCăn cứ: {data["basis"]}\n{data["reopen_instructions"]}')
         return
     create_proposal(complaint, data)
+    from .sla import mark_decision
+    mark_decision(complaint)
+    complaint.next_update_at = None
+    complaint.save(update_fields=['next_update_at'])
     record(complaint, actor, Event.Kind.OFFER, message)
     notify(complaint, 'Có phương án xử lý khiếu nại', 'Mở hồ sơ để xem và phản hồi phương án.')
 
@@ -383,6 +389,10 @@ def submit_supplement(complaint, actor, data):
         ])
         record(complaint, actor, Event.Kind.REPLY,
                data.get('message') or f'Đã bổ sung {len(attachments)} tệp minh chứng.')
+        from .sla import initialize
+        sla = initialize(complaint)
+        sla.supplement_due_at = None
+        sla.save(update_fields=['supplement_due_at'])
 
 
 def handle_customer(complaint, actor, data):
@@ -395,6 +405,16 @@ def handle_customer(complaint, actor, data):
         complaint.resolved_by = complaint.resolved_at = None
         complaint.save(update_fields=['status', 'resolution_note', 'resolved_by', 'resolved_at'])
         record(complaint, actor, Event.Kind.REOPEN, message)
+        from .sla import initialize, event
+        sla = initialize(complaint)
+        now = timezone.now()
+        sla.started_at = now
+        sla.response_due_at = now + timedelta(hours=2 if sla.urgent else 24)
+        sla.decision_due_at = now + timedelta(hours=24 if sla.urgent else 72)
+        sla.first_response_at = sla.decision_at = sla.completed_at = None
+        sla.completion_due_at = sla.completion_started_at = sla.reporter_reply_started_at = None
+        sla.save()
+        event(complaint, actor, 'Bắt đầu chu kỳ xem xét lại; giữ lịch sử thời hạn của chu kỳ trước.', public=True)
         return
     require(complaint.status == Complaint.Status.IN_REVIEW, 'Hồ sơ chưa được tiếp nhận hoặc đã đóng.')
     if action == 'REPLY':
@@ -408,3 +428,10 @@ def handle_customer(complaint, actor, data):
     proposal.save(update_fields=['status'])
     record(complaint, actor, Event.Kind.ACCEPT if accepted else Event.Kind.REVISE,
            'Khách đã đồng ý phương án.' if accepted else message)
+    from .sla import accept_proposal, initialize
+    if accepted:
+        accept_proposal(complaint, proposal)
+    else:
+        sla = initialize(complaint)
+        sla.decision_at = sla.reporter_reply_started_at = None
+        sla.save(update_fields=['decision_at', 'reporter_reply_started_at'])
