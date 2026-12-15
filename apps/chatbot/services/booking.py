@@ -9,7 +9,7 @@ from rest_framework import serializers
 
 from apps.addresses.models import CustomerAddress
 from apps.bookings.booking_service import (
-    _validate_payment_method, build_booking_schedules, calculate_booking_price,
+    _q, _validate_payment_method, build_booking_schedules, calculate_booking_price,
     create_booking, get_package_discount_percent, is_computable_pricing,
 )
 from apps.payments.models import Payment
@@ -24,9 +24,10 @@ def list_customer_addresses(customer_id):
                     'id', 'label', 'receiver_name', 'address_line', 'ward', 'city', 'is_default'))
 
 
+@transaction.atomic
 def prepare_booking(*, customer_id, conversation_id, run_id, service_id, address_id,
                     service_data, payment_method, delivery_address_id=None,
-                    preferred_worker_id=None, voucher_code=''):
+                    preferred_worker_id=None, voucher_code='', note=''):
     customer = get_user_model().objects.get(pk=customer_id)
     service = get_object_or_404(Service, pk=service_id, is_active=True)
     address = get_object_or_404(CustomerAddress, pk=address_id, customer=customer, is_active=True)
@@ -52,7 +53,7 @@ def prepare_booking(*, customer_id, conversation_id, run_id, service_id, address
     discount_percent = get_package_discount_percent(service, service_data) if per_session else Decimal('0')
     subtotal = (computed * sessions * (Decimal('1') - discount_percent / Decimal('100'))
                 if per_session else computed)
-    subtotal = subtotal.quantize(Decimal('0.01'))
+    subtotal = _q(subtotal)
     discount = Decimal('0')
     normalized_voucher = (voucher_code or '').strip().upper()
     if normalized_voucher:
@@ -60,19 +61,36 @@ def prepare_booking(*, customer_id, conversation_id, run_id, service_id, address
             code=normalized_voucher, customer=customer, subtotal_amount=subtotal,
             lock=False, error_field='voucher_code')
         discount = voucher_result['discount_amount']
-    total = max(Decimal('0'), subtotal - discount).quantize(Decimal('0.01'))
+    total = _q(max(Decimal('0'), subtotal - discount))
     if total <= 0:
         raise serializers.ValidationError({'voucher_code': 'Tổng tiền sau ưu đãi phải lớn hơn 0.'})
     if payment_method == Payment.Method.WALLET:
         from apps.wallets.models import Wallet
         wallet = Wallet.objects.filter(user=customer).first()
         if wallet is None or wallet.balance < total:
-            raise serializers.ValidationError({'payment_method': 'Số dư ví không đủ cho báo giá này. Hãy chọn phương thức khác.'})
+            missing = total - (wallet.balance if wallet else Decimal('0'))
+            amount = f'{missing:,.0f}đ'.replace(',', '.')
+            raise serializers.ValidationError({'payment_method': f'Số dư ví không đủ, còn thiếu {amount}. Hãy chọn phương thức khác hoặc nạp ví trong ứng dụng.'})
 
+    worker = None
     if preferred_worker_id:
         from apps.worker.assignment_service import validate_preferred_worker
-        validate_preferred_worker(customer=customer, worker_id=preferred_worker_id,
-                                  service=service, address=address)
+        worker = validate_preferred_worker(customer=customer, worker_id=preferred_worker_id,
+                                           service=service, address=address, schedules=schedules)
+
+    # Use the same overlap policy and intent as the normal booking endpoint.
+    from apps.bookings.duplicate_service import DuplicateBookingConfirmation, require_duplicate_confirmation
+    duplicate_token, conflicts = None, []
+    try:
+        require_duplicate_confirmation(
+            customer=customer, service=service, schedules=schedules,
+            intent={'service_id': service_id, 'address_id': address_id,
+                    'delivery_address_id': delivery_address_id, 'service_data': service_data,
+                    'payment_method': payment_method, 'voucher_code': normalized_voucher,
+                    'preferred_worker_id': preferred_worker_id, 'note': note or None})
+    except DuplicateBookingConfirmation as exc:
+        duplicate_token = str(exc.detail['confirmation_token'])
+        conflicts = exc.detail['conflicts']
 
     quote = {
         'service_name': service.name,
@@ -83,7 +101,35 @@ def prepare_booking(*, customer_id, conversation_id, run_id, service_id, address
         'subtotal': str(subtotal), 'discount': str(discount), 'total': str(total),
         'voucher_code': normalized_voucher,
         'payment_method': payment_method,
+        'address': ', '.join(filter(None, [address.address_line, address.ward, address.city])),
+        'delivery_address': (', '.join(filter(None, [delivery.address_line, delivery.ward, delivery.city]))
+                             if delivery else None),
+        'scheduled_end': timezone.localtime(schedules[-1]['scheduled_end']).isoformat(),
+        'note': note or None,
+        'duplicate_confirmation_token': duplicate_token,
+        'conflicts': conflicts,
     }
+    def money(value):
+        return f'{Decimal(value):,.0f}đ'.replace(',', '.')
+    lines = [f'Dịch vụ: {service.name}', f'Địa chỉ: {quote["address"]}',
+             f'Lịch: {timezone.localtime(schedules[0]["scheduled_start"]):%H:%M ngày %d/%m/%Y}',
+             f'Số buổi: {sessions}']
+    if sessions > 1:
+        lines.append(f'Buổi cuối: {timezone.localtime(schedules[-1]["scheduled_start"]):%H:%M ngày %d/%m/%Y}')
+    if delivery:
+        lines.append(f'Địa chỉ chuyển đến: {quote["delivery_address"]}')
+    if preferred_worker_id:
+        lines.append(f'Nhân viên ưu tiên: {worker.get_full_name() or worker.username}')
+    if normalized_voucher:
+        lines.append(f'Voucher {normalized_voucher}: giảm {money(discount)}')
+    lines.extend([f'Tổng tiền: {money(total)}',
+                  'Thanh toán: ' + {'CASH': 'Tiền mặt', 'WALLET': 'Ví CleanWise', 'BANK_TRANSFER': 'Chuyển khoản'}[payment_method]])
+    if note:
+        lines.append(f'Ghi chú: {note}')
+    if conflicts:
+        lines.append('Cảnh báo: lịch trùng với đơn ' + ', '.join(dict.fromkeys(str(c['booking_code']) for c in conflicts)) + '. Xác nhận sẽ tạo thêm đơn trùng lịch.')
+    lines.extend(['Đây là bản nháp, chưa tạo đơn. Báo giá có hiệu lực 10 phút.', 'Bạn xác nhận đặt không?'])
+    quote['confirmation_text'] = '\n'.join(lines)
     ChatbotBookingDraft.objects.update_or_create(
         conversation_id=conversation_id,
         defaults={
@@ -108,16 +154,24 @@ def confirm_booking(*, customer_id, conversation_id, run_id):
         return draft.booking
     if draft.status != ChatbotBookingDraft.Status.AWAITING_CONFIRMATION:
         raise serializers.ValidationError({'booking': 'Không có bản nháp đang chờ xác nhận.'})
-    if draft.prepared_run_id == run_id:
+    if str(draft.prepared_run_id) == str(run_id):
         raise serializers.ValidationError({'booking': 'Cần xác nhận ở tin nhắn tiếp theo.'})
     if draft.expires_at <= timezone.now():
         raise serializers.ValidationError({'booking': 'Bản nháp đã hết hạn. Hãy bắt đầu lại.'})
-    booking = create_booking(
-        customer=customer, service_id=draft.service_id, address_id=draft.address_id,
-        delivery_address_id=draft.delivery_address_id, service_data=draft.service_data,
-        note=None, preferred_worker_id=draft.preferred_worker_id,
-        voucher_code=draft.voucher_code, payment_method=draft.payment_method,
-    )
+    from apps.bookings.duplicate_service import DuplicateBookingConfirmation
+    try:
+        booking = create_booking(
+            customer=customer, service_id=draft.service_id, address_id=draft.address_id,
+            delivery_address_id=draft.delivery_address_id, service_data=draft.service_data,
+            note=draft.quote.get('note'), preferred_worker_id=draft.preferred_worker_id,
+            voucher_code=draft.voucher_code, payment_method=draft.payment_method,
+            duplicate_confirmation_token=draft.quote.get('duplicate_confirmation_token'),
+        )
+    except DuplicateBookingConfirmation as exc:
+        raise serializers.ValidationError({'booking': 'Lịch trùng đã thay đổi. Hãy chuẩn bị lại báo giá và xác nhận cảnh báo trùng lịch.'}) from exc
+    if booking.total_amount != Decimal(draft.quote['total']):
+        # Roll back booking/payment/wallet writes when the quote changed.
+        raise serializers.ValidationError({'booking': 'Giá đã thay đổi. Hãy lấy báo giá mới và xác nhận lại trước khi đặt.'})
     draft.booking = booking
     draft.status = ChatbotBookingDraft.Status.CONFIRMED
     draft.save(update_fields=['booking', 'status', 'updated_at'])

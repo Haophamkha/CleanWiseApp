@@ -2,6 +2,10 @@
 import httpx
 
 
+class EmptyModelResponse(ValueError):
+    """Provider completed a model call without text or tool calls."""
+
+
 def failure_code(error):
     seen = set()
     current = error
@@ -23,4 +27,4 @@ def failure_code(error):
 
 
 def retryable_model_error(error):
-    return failure_code(error) in ('CHATBOT_PROVIDER_BUSY', 'CHATBOT_MODEL_TIMEOUT')
+    return isinstance(error, EmptyModelResponse) or failure_code(error) in ('CHATBOT_PROVIDER_BUSY', 'CHATBOT_MODEL_TIMEOUT')

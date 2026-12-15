@@ -29,12 +29,25 @@ from ..services.knowledge import search_help
 EXPLICIT_BOOKING_CONFIRMATIONS = {
     'ok', 'okay', 'đồng ý', 'xác nhận', 'xác nhận đặt', 'xác nhận đặt lịch',
     'tôi xác nhận', 'đồng ý đặt', 'đồng ý đặt lịch', 'tôi đồng ý đặt lịch',
+    'có', 'có đặt', 'đặt đi', 'đặt giúp tôi', 'đồng ý đặt đơn', 'xác nhận đặt đơn',
+    'xác nhận đặt lịch giúp tôi', 'tôi xác nhận đặt lịch',
+    'yes', 'confirm booking', 'i confirm',
 }
 
 
 def is_explicit_booking_confirmation(text):
-    normalized = ' '.join(text.strip().lower().rstrip('.!?').split())
-    return normalized in EXPLICIT_BOOKING_CONFIRMATIONS
+    normalized = ' '.join(queries.normalized(text.strip()).rstrip('.!?。').split())
+    return normalized in {queries.normalized(value) for value in EXPLICIT_BOOKING_CONFIRMATIONS}
+
+
+def is_explicit_action_confirmation(text, action):
+    confirmations = {'ok', 'okay', 'đồng ý', 'xác nhận', 'tôi xác nhận', 'có'}
+    confirmations.update({
+        'cancel': {'xác nhận hủy', 'đồng ý hủy', 'tôi xác nhận hủy', 'xác nhận hủy đơn'},
+        'address': {'xác nhận thêm địa chỉ', 'đồng ý thêm địa chỉ', 'xác nhận thêm địa chỉ này'},
+    }[action])
+    value = ' '.join(queries.normalized(text.strip()).rstrip('.!?。').split())
+    return value in {queries.normalized(item) for item in confirmations}
 
 
 def result(callback, runtime):
@@ -47,7 +60,7 @@ def result(callback, runtime):
     except queries.ToolQueryError as exc:
         return json.dumps({'error': 'NOT_FOUND_OR_INVALID_INPUT', 'detail': str(exc)}, ensure_ascii=False), {'cards': []}
     except serializers.ValidationError as exc:
-        return json.dumps({'error': 'INVALID_BOOKING_INPUT', 'detail': str(exc.detail)},
+        return json.dumps({'error': 'INVALID_BOOKING_INPUT', 'detail': exc.detail},
                           cls=DjangoJSONEncoder, ensure_ascii=False), {'cards': []}
     except (Http404, ObjectDoesNotExist):
         # A stale or invalid service/address ID is a recoverable tool result,
@@ -139,7 +152,7 @@ def get_my_wallet_balance(runtime: ToolRuntime[AgentContext], acknowledge: bool 
 @tool(args_schema=PrepareBookingDraftInput, response_format='content_and_artifact')
 def prepare_booking_draft(runtime: ToolRuntime[AgentContext], service_id: int, address_id: int,
                           service_data: dict, payment_method: str, delivery_address_id: int | None = None,
-                          preferred_worker_id: int | None = None, voucher_code: str = ''):
+                          preferred_worker_id: int | None = None, voucher_code: str = '', note: str = ''):
     """Kiểm tra dữ liệu và báo giá đặt lịch, lưu bản nháp 10 phút. KHÔNG tạo đơn. Sau đó phải hỏi xác nhận."""
     def fetch():
         if not _customer_mentioned_payment(runtime, payment_method):
@@ -152,6 +165,7 @@ def prepare_booking_draft(runtime: ToolRuntime[AgentContext], service_id: int, a
             service_id=service_id, address_id=address_id, delivery_address_id=delivery_address_id,
             service_data=service_data, payment_method=payment_method,
             preferred_worker_id=preferred_worker_id, voucher_code=voucher_code,
+            note=note,
         )
         return quote, []
     return result(fetch, runtime)
@@ -170,6 +184,8 @@ def confirm_booking_draft(runtime: ToolRuntime[AgentContext], acknowledge: bool 
         )
         return {'id': booking.id, 'booking_code': booking.booking_code,
                 'service_name': booking.service.name, 'total_amount': str(booking.total_amount),
+                'discount_amount': str(booking.discount_amount),
+                'scheduled_start': booking.schedules.order_by('sequence_no').first().scheduled_start,
                 'payment_method': booking.payments.order_by('-created_at').values_list('method', flat=True).first()}, [
                     {'type': 'booking', 'id': booking.id}]
     return result(fetch, runtime)
@@ -189,7 +205,7 @@ def discard_booking_draft_tool(runtime: ToolRuntime[AgentContext], acknowledge: 
 _PAYMENT_PATTERNS = {
     'CASH': r'tiền mặt|tien mat|\bcash\b',
     'BANK_TRANSFER': r'chuyển khoản|chuyen khoan|ngân hàng|ngan hang|\bbank\b|\bck\b',
-    'WALLET': r'\bví\b(?!\s+dụ)|\bwallet\b',
+    'WALLET': r'\bví\b(?!\s+dụ)|\bwallet\b|^(?:vi|vi cleanwise)$|\b(?:bang|dung|so du)\s+vi\b|\bvi cleanwise\b',
 }
 
 
@@ -229,6 +245,8 @@ def prepare_booking(service_id: int, service_data_json: str, address_id: int, pa
 @tool(args_schema=RuntimeOnlyInput, response_format='content_and_artifact')
 def confirm_booking(runtime: ToolRuntime[AgentContext], acknowledge: bool = True):
     """Tạo đơn thật từ bản nháp gần nhất. CHỈ gọi sau khi khách đã đồng ý rõ ràng ở tin nhắn mới nhất."""
+    if not is_explicit_booking_confirmation(runtime.context.user_text):
+        return json.dumps({'error': 'EXPLICIT_CONFIRMATION_REQUIRED'}), {'cards': []}
     def fetch():
         data = booking_tool.confirm_booking(runtime.context.customer_id, runtime.context.thread_id)
         return data, [{'type': 'booking', 'id': data['id']}]
@@ -287,6 +305,8 @@ def prepare_cancel(booking_reference: str, reason: str, runtime: ToolRuntime[Age
 @tool(args_schema=RuntimeOnlyInput, response_format='content_and_artifact')
 def confirm_cancel(runtime: ToolRuntime[AgentContext], acknowledge: bool = True):
     """Thực hiện hủy từ bản nháp gần nhất. CHỈ gọi sau khi khách đã đồng ý rõ ràng ở tin nhắn mới nhất."""
+    if not is_explicit_action_confirmation(runtime.context.user_text, 'cancel'):
+        return json.dumps({'error': 'EXPLICIT_CONFIRMATION_REQUIRED'}), {'cards': []}
     def fetch():
         data = booking_tool.confirm_cancel(runtime.context.customer_id, runtime.context.thread_id)
         return data, [{'type': 'booking', 'id': data['id']}]
@@ -313,6 +333,8 @@ def prepare_address(receiver_name: str, receiver_phone: str, address_line: str, 
 @tool(args_schema=RuntimeOnlyInput, response_format='content_and_artifact')
 def confirm_address(runtime: ToolRuntime[AgentContext], acknowledge: bool = True):
     """Lưu địa chỉ từ bản nháp gần nhất. CHỈ gọi sau khi khách đã đồng ý rõ ràng ở tin nhắn mới nhất."""
+    if not is_explicit_action_confirmation(runtime.context.user_text, 'address'):
+        return json.dumps({'error': 'EXPLICIT_CONFIRMATION_REQUIRED'}), {'cards': []}
     def fetch():
         data = address_tool.confirm_address(runtime.context.customer_id, runtime.context.thread_id)
         return data, []
