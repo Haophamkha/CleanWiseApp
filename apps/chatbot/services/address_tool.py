@@ -91,10 +91,17 @@ def prepare_address(customer_id, thread_id, receiver_name, receiver_phone, addre
     customer = _get_customer(customer_id)
     if CustomerAddress.objects.filter(customer_id=customer_id, is_active=True).count() >= MAX_ADDRESSES:
         raise ToolQueryError(f'Tài khoản đã đủ {MAX_ADDRESSES} địa chỉ. Hãy xóa bớt địa chỉ trong ứng dụng.')
+    area = Area.objects.filter(ward_code=ward_code.strip(), is_active=True).first()
+    if area is None:
+        raise ToolQueryError('Phường/xã không hợp lệ. Hãy tra và chọn lại khu vực đang hoạt động.')
     data = {
         'label': (label or '').strip() or 'Địa chỉ mới',
-        'receiver_name': receiver_name.strip(), 'receiver_phone': receiver_phone.strip(),
+        'receiver_name': receiver_name.strip(),
+        'receiver_phone': re.sub(r'[\s().-]', '', receiver_phone.strip().rstrip(',;')),
         'address_line': address_line.strip(), 'ward_code': ward_code.strip(),
+        # Field validation runs before serializer.validate() derives geography.
+        # Supply the required city from the trusted area, never from the model.
+        'city': area.city, 'ward': area.name, 'province_code': area.province_code,
         'is_default': False,
     }
     ser = _serializer(customer, data)

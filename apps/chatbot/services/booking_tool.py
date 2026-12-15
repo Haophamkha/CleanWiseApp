@@ -160,6 +160,7 @@ def get_reorder_template(customer_id, booking_reference):
     address = active_address(booking.address_id)
     delivery = active_address(booking.delivery_address_id)
     return {
+        'booking_code': booking.booking_code,
         'service_id': service.id, 'service_name': service.name, 'service_data': booking.service_data,
         'address_id': address.id if address else None, 'address_label': address.label if address else None,
         'delivery_address_id': delivery.id if delivery else None,

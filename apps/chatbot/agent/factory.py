@@ -2,6 +2,7 @@ import json
 import re
 import logging
 import time
+from decimal import Decimal
 
 from django.conf import settings
 from django.utils import timezone
@@ -17,10 +18,10 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.runtime import Runtime
 
 from .checkpoint import open_checkpointer
-from .errors import retryable_model_error
+from .errors import EmptyModelResponse, retryable_model_error
 from .prompts import SYSTEM_PROMPT, WORKER_COMPLAINT_PROMPT, WORKER_PROMPT
 from .schemas import AgentAnswer, AgentContext
-from .tools import CUSTOMER_TOOLS
+from .tools import CUSTOMER_TOOLS, is_explicit_action_confirmation, is_explicit_booking_confirmation
 from .worker_tools import WORKER_COMPLAINT_ENABLED, WORKER_TOOLS
 from ..exceptions import AgentUnavailable
 from ..services import queries
@@ -28,10 +29,17 @@ from ..services.queries import normalized
 
 logger = logging.getLogger(__name__)  # MỚI
 
-@before_model
+@before_model(can_jump_to=['end'])
 def enforce_deadline(state: AgentState, runtime: Runtime[AgentContext]):
     if time.monotonic() > runtime.context.deadline:
         raise TimeoutError('Chatbot run deadline exceeded')
+    if runtime.context.role == 'CUSTOMER':
+        authoritative = authoritative_customer_mutation_answer(state['messages'])
+        if authoritative:
+            # A completed business transition already supplies the final reply.
+            # Avoid a further model failure hiding a successful write or quote.
+            return {'messages': [AIMessage(content=authoritative[0],
+                        response_metadata={'server_generated': True})], 'jump_to': 'end'}
     return None
 
 @wrap_model_call
@@ -39,10 +47,14 @@ def enforce_model_budget(request, handler):
     remaining = request.runtime.context.deadline - time.monotonic()
     if remaining <= 0:
         raise TimeoutError('Chatbot run deadline exceeded')
-    return handler(request.override(model_settings={
+    response = handler(request.override(model_settings={
         **request.model_settings,
         'timeout': min(settings.CHATBOT_MODEL_TIMEOUT, remaining),
     }))
+    if not any(message.content or getattr(message, 'tool_calls', []) for message in response.result):
+        # ModelRetryMiddleware retries this call only, without replaying tools.
+        raise EmptyModelResponse('Model returned no text or tool calls')
+    return response
 
 
 def strip_internal_reference_payload(text):
@@ -103,8 +115,14 @@ def generic_booking_service_choices(text, history=()):
             break
         page += 1
     if booking_intent and not catalog_intent:
-        recent_context = ' '.join([text] + [part for pair in history[-3:] for part in pair])
-        if any(service_name_is_mentioned(item['name'], recent_context) for item in pages):
+        # A customer's concrete service request must reach the agent, including
+        # shortened names such as "dọn nhà theo giờ". Catalog replies in history
+        # are not evidence that the customer selected every service in them.
+        generic_tokens = {'toi', 'muon', 'can', 'dat', 'lich', 'dich', 'vu', 'giup', 'cho', 'minh', 'ban'}
+        tokens = set(normalized_text.split()) - generic_tokens
+        if any(service_name_is_mentioned(item['name'], text) or
+               len(tokens & (set(normalized(item['name']).split()) - generic_tokens)) >= 2
+               for item in pages):
             return None
 
     names = [item['name'] for item in pages]
@@ -208,6 +226,69 @@ def create_worker_agent(model, checkpointer, language='vi'):
         language=language,
     )
 
+def booking_success_text(data):
+    method = data.get('payment_method')
+    lines = [f'Đặt lịch thành công. Mã đơn: {data["booking_code"]}',
+             f'Dịch vụ: {data["service_name"]}',
+             f'Thời gian: {data["scheduled_start"]}',
+             f'Tổng tiền: {Decimal(data["total_amount"]):,.0f}đ'.replace(',', '.')]
+    lines.append({'CASH': 'Thanh toán tiền mặt cho nhân viên sau khi hoàn tất dịch vụ.',
+                  'WALLET': 'Đã thanh toán bằng ví CleanWise.',
+                  'BANK_TRANSFER': 'Đơn chưa có hiệu lực cho đến khi thanh toán. Mở đơn để lấy QR và thanh toán trong 30 phút; quá hạn đơn tự hủy.'}.get(method, str(method)))
+    return '\n'.join(lines)
+
+
+def authoritative_customer_mutation_answer(messages):
+    """Never let generated prose claim that a quote already created an order."""
+    current = max(i for i, m in enumerate(messages) if isinstance(m, HumanMessage))
+    user_text = normalized(str(messages[current].content))
+    answer = None
+    for message in messages[current + 1:]:
+        if not isinstance(message, ToolMessage):
+            continue
+        try:
+            data = json.loads(message.content)
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(data, dict):
+            continue
+        if data.get('error'):
+            if answer is None and message.name in {
+                'prepare_booking_draft', 'confirm_booking_draft', 'prepare_cancel',
+                'confirm_cancel', 'prepare_address', 'confirm_address',
+            }:
+                def readable(value):
+                    if isinstance(value, dict): return '; '.join(readable(v) for v in value.values())
+                    if isinstance(value, list): return '; '.join(readable(v) for v in value)
+                    return str(value)
+                detail = data.get('detail') or 'Cần xác nhận rõ ràng ở tin nhắn tiếp theo.'
+                answer = ('Chưa thực hiện được yêu cầu: ' + readable(detail), [])
+            continue
+        if message.name == 'prepare_booking_draft' and data.get('confirmation_text'):
+            answer = (data['confirmation_text'], [])
+        elif message.name == 'confirm_booking_draft' and data.get('booking_code'):
+            answer = (booking_success_text(data), [{'type': 'booking', 'id': data['id']}])
+        elif message.name == 'discard_booking_draft_tool' and data.get('discarded'):
+            answer = ('Đã bỏ bản nháp đặt lịch. Chưa tạo đơn từ bản nháp này.', [])
+        elif message.name == 'prepare_cancel' and data.get('confirmation_text'):
+            answer = (data['confirmation_text'] + '\nBạn xác nhận hủy không?', [])
+        elif message.name == 'confirm_cancel' and data.get('booking_code'):
+            answer = (f'Đã thực hiện yêu cầu hủy của đơn {data["booking_code"]}.\n'
+                      f'Tổng tiền đã hoàn của đơn: {Decimal(data["refunded_amount"]):,.0f}đ.'.replace(',', '.'),
+                      [{'type': 'booking', 'id': data['id']}])
+        elif message.name == 'prepare_address' and data.get('confirmation_text'):
+            answer = (data['confirmation_text'] + '\nBạn xác nhận thêm địa chỉ này không?', [])
+        elif message.name == 'confirm_address' and data.get('id'):
+            answer = (f'Đã thêm địa chỉ {data["label"]}: {data["address"]}.', [])
+        elif message.name == 'get_booking_for_reorder' and data.get('service_name'):
+            has_new_time = re.search(r'\d{1,2}[/:]\d{1,2}|\bngay\s+\d|ngay mai|hom nay|ngay kia|tuan sau', user_text)
+            if not has_new_time:
+                answer = (f'Bạn muốn đặt lại dịch vụ {data["service_name"]} của đơn {data["booking_code"]}.\n'
+                          'Bạn muốn đặt vào ngày nào và lúc mấy giờ? Mình sẽ dùng lại các lựa chọn của đơn cũ, '
+                          'sau đó hỏi địa chỉ và thanh toán trước khi báo giá.', [])
+    return answer
+
+
 def extract_answer(result):
     messages = result['messages']
     final = messages[-1]
@@ -215,7 +296,8 @@ def extract_answer(result):
     if not isinstance(final, AIMessage) or final.tool_calls:
         raise ValueError('Agent did not produce a final answer')
 
-    content = final.content
+    authoritative = authoritative_customer_mutation_answer(messages)
+    content = authoritative[0] if authoritative else final.content
 
     if isinstance(content, list):
         content = '\n'.join(
@@ -270,7 +352,8 @@ def extract_answer(result):
 
     for message in messages[current_start:]:
         if isinstance(message, AIMessage):
-            usage['model_calls'] += 1
+            if not message.response_metadata.get('server_generated'):
+                usage['model_calls'] += 1
             for key in ('input_tokens', 'output_tokens', 'total_tokens'):
                 usage[key] += int((message.usage_metadata or {}).get(key, 0))
 
@@ -390,9 +473,21 @@ def extract_answer(result):
         ]
     )
 
+    # An unsuccessful knowledge lookup cannot support invented policies.
+    help_results = []
+    for message in messages[current_start:]:
+        if isinstance(message, ToolMessage) and message.name == 'search_help_articles':
+            try:
+                help_results.append(json.loads(message.content).get('results', []))
+            except (TypeError, ValueError, AttributeError):
+                help_results.append([])
+    if help_results and not any(help_results) and not authoritative:
+        content = 'Mình chưa tìm thấy tài liệu đã xuất bản phù hợp với câu hỏi này. Bạn có thể nói rõ phần cần hướng dẫn hoặc mở mục Hướng dẫn sử dụng trong ứng dụng.'
+        references = []
+
     return AgentAnswer(
         text=content.strip(),
-        card_references=references[:5],
+        card_references=authoritative[1] if authoritative else references[:5],
         usage=usage,
     )
 
@@ -404,6 +499,46 @@ def run_agent(*, history, text, thread_id, user_id=None, role='CUSTOMER',
         )
 
     user_id = user_id if user_id is not None else customer_id
+    if role == 'CUSTOMER' and history:
+        from ..services import address_tool, booking_tool
+        pending_actions = [
+            ('cancel', 'Bạn xác nhận hủy không?', 'confirm_cancel', booking_tool.confirm_cancel),
+            ('address', 'Bạn xác nhận thêm địa chỉ này không?', 'confirm_address', address_tool.confirm_address),
+        ]
+        for action, question, tool_name, confirm in pending_actions:
+            if question not in history[-1][1] or not is_explicit_action_confirmation(text, action):
+                continue
+            try:
+                data = confirm(user_id, thread_id)
+                answer, refs = authoritative_customer_mutation_answer([
+                    HumanMessage(content=text),
+                    ToolMessage(content=json.dumps(data, ensure_ascii=False), tool_call_id='confirmed', name=tool_name),
+                ])
+                return AgentAnswer(text=answer, card_references=refs)
+            except queries.ToolQueryError as exc:
+                return AgentAnswer(text='Chưa thực hiện được yêu cầu: ' + str(exc))
+    if role == 'CUSTOMER' and is_explicit_booking_confirmation(text):
+        # Confirmation is a server transition, independent of model tool choice.
+        # The latest quote must have been delivered in a completed earlier turn.
+        from ..models import ChatbotBookingDraft
+        from ..services.booking import confirm_booking
+        from rest_framework import serializers
+        draft = ChatbotBookingDraft.objects.filter(
+            conversation_id=conversation_id, customer_id=user_id,
+            status=ChatbotBookingDraft.Status.AWAITING_CONFIRMATION).first()
+        if draft and history and 'Bạn xác nhận đặt không?' in history[-1][1]:
+            try:
+                booking = confirm_booking(customer_id=user_id, conversation_id=conversation_id, run_id=run_id)
+                start = booking.schedules.order_by('sequence_no').first().scheduled_start
+                return AgentAnswer(text=booking_success_text({
+                    'booking_code': booking.booking_code, 'service_name': booking.service.name,
+                    'total_amount': str(booking.total_amount),
+                    'scheduled_start': timezone.localtime(start).strftime('%H:%M ngày %d/%m/%Y'),
+                    'payment_method': booking.payments.order_by('-created_at').first().method}),
+                    card_references=[{'type': 'booking', 'id': booking.id}])
+            except serializers.ValidationError as exc:
+                from ..services.booking_tool import _flatten
+                return AgentAnswer(text='Chưa tạo được đơn: ' + _flatten(exc.detail))
     if role == 'CUSTOMER' and language == 'vi':
         service_choices = generic_booking_service_choices(text, history)
         if service_choices is not None:

@@ -62,6 +62,7 @@ class PrepareBookingDraftInput(BaseModel):
     service_data: dict = Field(description='Giá trị form_schema.fields khách đã cung cấp; không tự điền trường còn thiếu.')
     payment_method: Literal['CASH', 'BANK_TRANSFER', 'WALLET']
     voucher_code: str = Field(default='', max_length=80)
+    note: str = Field(default='', max_length=500, description='Ghi chú do khách cung cấp; để trống nếu không có.')
 
 
 class EmptyInput(BaseModel):

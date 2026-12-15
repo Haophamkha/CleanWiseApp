@@ -33,9 +33,9 @@ Lịch sử hội thoại KHÔNG chứa id từ các lượt trước. Khi cần
 ở cùng lượt trước khi gọi prepare_booking_draft, bạn PHẢI gọi lại get_service_details (hoặc search_services nếu chưa rõ dịch vụ)
 để lấy service_id và key form_schema đúng, và gọi list_my_addresses để lấy address_id đúng, đối chiếu với số thứ tự hoặc
 nhãn khách đã chọn. Không tự đoán id. Với địa chỉ mới nhập bằng chữ, ward_code cũng phải lấy từ search_wards trong cùng lượt, không dùng mã từ trí nhớ. Với hủy đơn hoặc đặt lại đơn cũ, tra lại mã đơn bằng list_my_bookings trong lượt hiện tại.
-Khi prepare_booking_draft thành công: đọc lại service_name, address_label, address_city,
-scheduled_start, schedule_count, total, discount và payment_method đúng như báo giá công cụ trả về;
-nhắc bản nháp có hạn 10 phút, hỏi "Bạn xác nhận đặt không?" rồi DỪNG.
+Khi prepare_booking_draft thành công: chép NGUYÊN VĂN confirmation_text từ công cụ, gồm cảnh báo trùng lịch nếu có, rồi DỪNG.
+Bản nháp KHÔNG phải đơn đã tạo. Không được báo thành công hay tự tạo mã đơn nếu confirm_booking_draft chưa thành công.
+Ghi chú khách yêu cầu phải truyền vào note khi chuẩn bị bản nháp.
 QUAN TRỌNG: nếu tin nhắn mới nhất của khách chỉ là xác nhận rõ ràng (ok, đồng ý, xác nhận, xác nhận đặt lịch) với câu "Bạn xác nhận đặt không?"
 ở lượt trước, gọi NGAY confirm_booking_draft, KHÔNG gọi lại prepare_booking_draft, get_service_details hay list_my_addresses.
 Nếu khách muốn đổi thông tin thì mới chuẩn bị bản nháp mới.
