@@ -1,7 +1,7 @@
 [
   {
     "slug": "thanh-toan-va-vi",
-    "version": 3,
+    "version": 4,
     "title": "Hướng dẫn thanh toán và sử dụng Ví CleanWise",
     "summary": "Chọn một trong 12 đề mục để xem từng bước thanh toán, nạp/rút tiền, quản lý ngân hàng và đối chiếu giao dịch bằng hình minh họa.",
     "sections": [
@@ -245,7 +245,7 @@
           },
           {
             "title": "Kiểm tra trạng thái thu tiền",
-            "text": "Sau khi tạo đơn, xem phần thanh toán trong chi tiết đơn.",
+            "text": "Sau khi tạo đơn, xem phần thanh toán trong chi tiết đơn. Sau buổi làm, nhân viên xác nhận đã thu tiền; nếu sau 2 giờ chưa xác nhận hệ thống nhắc nhở, sau 24 giờ hệ thống tự xử lý khoản đang chờ xác nhận.",
             "result": "Đặt đơn thành công chưa có nghĩa đã thanh toán.",
             "title_en": "Check whether payment was collected",
             "text_en": "After creating the booking, open its payment details. Follow the recorded collection status; creating a booking does not confirm that cash has been collected.",
@@ -260,7 +260,7 @@
             }
           }
         ],
-        "text": "1. Chọn Tiền mặt khi được hỗ trợ. Mở lựa chọn thanh toán và chọn Tiền mặt khi dịch vụ hỗ trợ. Kiểm tra đơn và tổng tiền trước khi nhấn Đặt dịch vụ. Gói định kỳ không có lựa chọn Tiền mặt. Không phải loại dịch vụ nào cũng có lựa chọn này.\n\n2. Kiểm tra trạng thái thu tiền. Sau khi tạo đơn, xem phần thanh toán trong chi tiết đơn. Đặt đơn thành công chưa có nghĩa đã thanh toán.",
+        "text": "1. Chọn Tiền mặt khi được hỗ trợ. Mở lựa chọn thanh toán và chọn Tiền mặt khi dịch vụ hỗ trợ. Kiểm tra đơn và tổng tiền trước khi nhấn Đặt dịch vụ. Gói định kỳ không có lựa chọn Tiền mặt. Không phải loại dịch vụ nào cũng có lựa chọn này.\n\n2. Kiểm tra trạng thái thu tiền. Sau khi tạo đơn, xem phần thanh toán trong chi tiết đơn. Sau buổi làm, nhân viên xác nhận đã thu tiền; nếu sau 2 giờ chưa xác nhận hệ thống nhắc nhở, sau 24 giờ hệ thống tự xử lý khoản đang chờ xác nhận. Đặt đơn thành công chưa có nghĩa đã thanh toán.",
         "text_en": "1. Choose Cash when offered. Open payment options and choose Cash if the service supports it. Review the booking details and total before tapping Post job. Recurring packages do not offer cash. The booking records Cash as its payment method.\n\n2. Check whether payment was collected. After creating the booking, open its payment details. Follow the recorded collection status; creating a booking does not confirm that cash has been collected. Booking success and payment collection are separate states."
       },
       {
@@ -293,7 +293,7 @@
           },
           {
             "title": "Nhập hoặc chọn số tiền",
-            "text": "Nhập số tiền hoặc chọn mức gợi ý. Kiểm tra giới hạn đang hiển thị rồi chạm Tiếp tục thanh toán.",
+            "text": "Nhập số tiền hoặc chọn mức gợi ý. Mỗi lần nạp từ 2.000 đến 20.000.000 đồng; tối đa 5 lệnh nạp đang chờ cùng lúc; liên kết nạp tiền có hiệu lực 15 phút. Kiểm tra giới hạn đang hiển thị rồi chạm Tiếp tục thanh toán.",
             "result": "Yêu cầu nạp có đúng số tiền bạn muốn.",
             "title_en": "Enter or choose an amount",
             "text_en": "Enter an amount or choose a suggested amount. Follow the minimum and maximum displayed in the app, review the amount and tap Continue to payment.",
@@ -370,7 +370,7 @@
             }
           }
         ],
-        "text": "1. Mở Nạp tiền. Vào Cá nhân → Ví / Thẻ thanh toán rồi chạm Nạp tiền. Biểu mẫu Nạp tiền vào ví được mở.\n\n2. Nhập hoặc chọn số tiền. Nhập số tiền hoặc chọn mức gợi ý. Kiểm tra giới hạn đang hiển thị rồi chạm Tiếp tục thanh toán. Yêu cầu nạp có đúng số tiền bạn muốn.\n\n3. Thử lại khi chưa rõ kết quả tạo lệnh. Nếu app báo “Chưa rõ yêu cầu đã được tạo chưa”, giữ màn nạp đang mở và chọn Thử lại để tiếp tục cùng yêu cầu. Thông báo này chưa xác nhận nạp thành công. Kiểm tra số dư và lịch sử trước khi tạo yêu cầu khác. Tiếp tục yêu cầu đang có; chỉ chuyển tiền khi đã mở được thông tin thanh toán hợp lệ.\n\n4. Mở trang thanh toán. Ở màn chờ, chọn Mở trang thanh toán và kiểm tra tài khoản nhận, số tiền, nội dung trước khi xác nhận tại ngân hàng. Các nút giả lập chỉ dành cho môi trường phát triển, không phải bước thanh toán thông thường. Giữ đúng thông tin giao dịch của lệnh nạp này.\n\n5. Kiểm tra số dư sau khi nạp. Quay lại CleanWise, xem kết quả nạp, số dư và lịch sử Tiền vào. Nếu vẫn chờ, có thể chọn Đóng, kiểm tra sau và mở lại ví. Số dư cập nhật khi hệ thống nhận xác nhận. Số dư và giao dịch cập nhật khi hệ thống xác nhận.",
+        "text": "1. Mở Nạp tiền. Vào Cá nhân → Ví / Thẻ thanh toán rồi chạm Nạp tiền. Biểu mẫu Nạp tiền vào ví được mở.\n\n2. Nhập hoặc chọn số tiền. Nhập số tiền hoặc chọn mức gợi ý. Mỗi lần nạp từ 2.000 đến 20.000.000 đồng; tối đa 5 lệnh nạp đang chờ cùng lúc; liên kết nạp tiền có hiệu lực 15 phút. Kiểm tra giới hạn đang hiển thị rồi chạm Tiếp tục thanh toán. Yêu cầu nạp có đúng số tiền bạn muốn.\n\n3. Thử lại khi chưa rõ kết quả tạo lệnh. Nếu app báo “Chưa rõ yêu cầu đã được tạo chưa”, giữ màn nạp đang mở và chọn Thử lại để tiếp tục cùng yêu cầu. Thông báo này chưa xác nhận nạp thành công. Kiểm tra số dư và lịch sử trước khi tạo yêu cầu khác. Tiếp tục yêu cầu đang có; chỉ chuyển tiền khi đã mở được thông tin thanh toán hợp lệ.\n\n4. Mở trang thanh toán. Ở màn chờ, chọn Mở trang thanh toán và kiểm tra tài khoản nhận, số tiền, nội dung trước khi xác nhận tại ngân hàng. Các nút giả lập chỉ dành cho môi trường phát triển, không phải bước thanh toán thông thường. Giữ đúng thông tin giao dịch của lệnh nạp này.\n\n5. Kiểm tra số dư sau khi nạp. Quay lại CleanWise, xem kết quả nạp, số dư và lịch sử Tiền vào. Nếu vẫn chờ, có thể chọn Đóng, kiểm tra sau và mở lại ví. Số dư cập nhật khi hệ thống nhận xác nhận. Số dư và giao dịch cập nhật khi hệ thống xác nhận.",
         "text_en": "1. Open Top up. Go to Account → Wallet / Payment cards and tap Top up. The Top up wallet form opens.\n\n2. Enter or choose an amount. Enter an amount or choose a suggested amount. Follow the minimum and maximum displayed in the app, review the amount and tap Continue to payment. The top-up request has the intended amount.\n\n3. Retry when the top-up request result is uncertain. If the app says it is unclear whether the request was created, keep the top-up screen open and tap Retry to continue the same request. This message does not confirm a successful top-up. Check your balance and history before creating another request. Continue the existing request; transfer only after valid payment details are available.\n\n4. Open the payment page. On the waiting screen, tap Open payment page. Verify the recipient, amount and reference before confirming in your bank app. Development-only simulation controls are not part of the normal payment process. Use the details supplied for this top-up request.\n\n5. Check your updated balance. Return to CleanWise and inspect the top-up result, balance and Money in history. If still pending, use Close, check later and return to the wallet. The balance and transaction update when the system confirms the payment."
       },
       {
@@ -412,7 +412,7 @@
           },
           {
             "title": "Kiểm tra xác minh",
-            "text": "Làm theo các bước xác minh đang được app cung cấp, gồm OTP xác minh nếu được yêu cầu. Nhãn Đã test Sandbox · chưa dùng để rút tiền không đồng nghĩa đã xác minh để rút tiền thật. Kiểm tra trạng thái cuối trong danh sách.",
+            "text": "Làm theo các bước xác minh đang được app cung cấp, gồm OTP xác minh nếu được yêu cầu. Nhãn Đã test Sandbox · chưa dùng để rút tiền không đồng nghĩa đã xác minh để rút tiền thật. Kiểm tra trạng thái cuối trong danh sách. Tài khoản mới thêm phải chờ 24 giờ mới được dùng để rút tiền.",
             "result": "Kiểm tra trạng thái tài khoản trong danh sách.",
             "title_en": "Check verification",
             "text_en": "Complete the verification steps offered by the app, including verification OTP if required. “Sandbox tested · not yet usable for withdrawal” does not mean verified for real withdrawals. Review the final account status.",
@@ -427,7 +427,7 @@
             }
           }
         ],
-        "text": "1. Mở danh sách ngân hàng. Trong ví, chạm Ngân hàng để xem tài khoản đã lưu. Kiểm tra ngân hàng, số tài khoản được che và trạng thái xác minh trước khi thêm mới. Kiểm tra tài khoản trước khi thêm mới.\n\n2. Thêm thông tin nhận tiền. Chọn Thêm tài khoản ngân hàng và điền ngân hàng, số tài khoản, tên chủ tài khoản cùng các trường bắt buộc. Nếu biểu mẫu ghi rõ CCCD/CMND Sandbox và số điện thoại Sandbox, làm theo hướng dẫn môi trường thử nghiệm. MoMo/VNPAY có nhãn Sắp hỗ trợ chưa phải phương thức nhận tiền khả dụng. Kiểm tra đúng ngân hàng, chủ tài khoản và số tài khoản.\n\n3. Kiểm tra xác minh. Làm theo các bước xác minh đang được app cung cấp, gồm OTP xác minh nếu được yêu cầu. Nhãn Đã test Sandbox · chưa dùng để rút tiền không đồng nghĩa đã xác minh để rút tiền thật. Kiểm tra trạng thái cuối trong danh sách. Kiểm tra trạng thái tài khoản trong danh sách.",
+        "text": "1. Mở danh sách ngân hàng. Trong ví, chạm Ngân hàng để xem tài khoản đã lưu. Kiểm tra ngân hàng, số tài khoản được che và trạng thái xác minh trước khi thêm mới. Kiểm tra tài khoản trước khi thêm mới.\n\n2. Thêm thông tin nhận tiền. Chọn Thêm tài khoản ngân hàng và điền ngân hàng, số tài khoản, tên chủ tài khoản cùng các trường bắt buộc. Nếu biểu mẫu ghi rõ CCCD/CMND Sandbox và số điện thoại Sandbox, làm theo hướng dẫn môi trường thử nghiệm. MoMo/VNPAY có nhãn Sắp hỗ trợ chưa phải phương thức nhận tiền khả dụng. Kiểm tra đúng ngân hàng, chủ tài khoản và số tài khoản.\n\n3. Kiểm tra xác minh. Làm theo các bước xác minh đang được app cung cấp, gồm OTP xác minh nếu được yêu cầu. Nhãn Đã test Sandbox · chưa dùng để rút tiền không đồng nghĩa đã xác minh để rút tiền thật. Kiểm tra trạng thái cuối trong danh sách. Tài khoản mới thêm phải chờ 24 giờ mới được dùng để rút tiền. Kiểm tra trạng thái tài khoản trong danh sách.",
         "text_en": "1. Open bank accounts. In your wallet, tap Bank to view saved receiving accounts. Inspect the bank, masked number and verification status before adding another account. You can identify existing accounts and avoid duplicates.\n\n2. Add receiving account details. Choose Add bank account and fill in the bank, account number, account holder and required fields. Where the form explicitly requests Sandbox identity and phone details, follow the test-environment instructions. MoMo and VNPAY marked Coming soon are not available receiving methods. Check all receiving details before saving.\n\n3. Check verification. Complete the verification steps offered by the app, including verification OTP if required. “Sandbox tested · not yet usable for withdrawal” does not mean verified for real withdrawals. Review the final account status. Use an account eligible for withdrawal; keep bank-verification OTP separate from withdrawal OTP."
       },
       {
@@ -437,7 +437,7 @@
         "steps": [
           {
             "title": "Chọn tài khoản nhận",
-            "text": "Mở Rút tiền trong ví và chọn tài khoản nhận. Nếu chưa có, chọn Thêm tài khoản ngân hàng. Kiểm tra đúng ngân hàng, số tài khoản và trạng thái đủ điều kiện nhận tiền.",
+            "text": "Mở Rút tiền trong ví và chọn tài khoản nhận. Nếu chưa có, chọn Thêm tài khoản ngân hàng. Kiểm tra đúng ngân hàng, số tài khoản và trạng thái đủ điều kiện nhận tiền. Tài khoản ngân hàng mới thêm phải chờ 24 giờ mới được dùng để rút tiền.",
             "result": "Đúng tài khoản bạn muốn nhận.",
             "title_en": "Choose the receiving account",
             "text_en": "Open Withdraw in your wallet and choose the intended bank account. If none is saved, open Add bank account. Check its verification status and eligibility.",
@@ -453,7 +453,7 @@
           },
           {
             "title": "Nhập số tiền",
-            "text": "Nhập số tiền theo số dư và giới hạn trên app, kiểm tra lại rồi chọn Gửi mã OTP.",
+            "text": "Nhập số tiền theo số dư: mỗi lần rút từ 2.000 đến 2.000.000 đồng, tối đa 5.000.000 đồng mỗi ngày (nhân viên phải giữ lại tối thiểu 400.000 đồng trong ví làm tiền ký quỹ). Kiểm tra lại rồi chọn Gửi mã OTP.",
             "result": "Số tiền yêu cầu đúng và hợp lệ.",
             "title_en": "Enter the withdrawal amount",
             "text_en": "Enter an amount within your available balance and the displayed limits. Recheck the amount and receiving account, then tap Send OTP.",
@@ -469,7 +469,7 @@
           },
           {
             "title": "Xác nhận bằng OTP",
-            "text": "Nhập mã 6 số gửi tới email, kiểm tra lại số tiền và tài khoản rồi chọn Xác nhận rút tiền. Chỉ dùng Gửi lại mã khi nút khả dụng; không chia sẻ OTP. Đây là OTP rút tiền, khác OTP xác minh ngân hàng.",
+            "text": "Nhập mã 6 số gửi tới email (mã có hiệu lực 5 phút, nhập sai tối đa 5 lần, chỉ gửi lại sau 60 giây), kiểm tra lại số tiền và tài khoản rồi chọn Xác nhận rút tiền. Chỉ dùng Gửi lại mã khi nút khả dụng; không chia sẻ OTP. Đây là OTP rút tiền, khác OTP xác minh ngân hàng.",
             "result": "OTP rút tiền khác với bước xác minh tài khoản ngân hàng.",
             "title_en": "Confirm with OTP",
             "text_en": "Enter the six-digit code sent to your email, review the amount and account again, then tap Confirm withdrawal. Use Resend code only when available; never share the code.",
@@ -500,7 +500,7 @@
             }
           }
         ],
-        "text": "1. Chọn tài khoản nhận. Mở Rút tiền trong ví và chọn tài khoản nhận. Nếu chưa có, chọn Thêm tài khoản ngân hàng. Kiểm tra đúng ngân hàng, số tài khoản và trạng thái đủ điều kiện nhận tiền. Đúng tài khoản bạn muốn nhận.\n\n2. Nhập số tiền. Nhập số tiền theo số dư và giới hạn trên app, kiểm tra lại rồi chọn Gửi mã OTP. Số tiền yêu cầu đúng và hợp lệ.\n\n3. Xác nhận bằng OTP. Nhập mã 6 số gửi tới email, kiểm tra lại số tiền và tài khoản rồi chọn Xác nhận rút tiền. Chỉ dùng Gửi lại mã khi nút khả dụng; không chia sẻ OTP. Đây là OTP rút tiền, khác OTP xác minh ngân hàng. OTP rút tiền khác với bước xác minh tài khoản ngân hàng.\n\n4. Theo dõi kết quả. Kiểm tra trạng thái yêu cầu và lịch sử giao dịch. Đang xử lý chưa phải thành công. Nếu thất bại, đọc lý do và kiểm tra tiền hoàn vào ví. Nếu chưa rõ kết quả, dùng thao tác gửi lại mà app cung cấp và kiểm tra lịch sử trước khi tạo yêu cầu khác. Phân biệt đang xử lý, thành công và thất bại.",
+        "text": "1. Chọn tài khoản nhận. Mở Rút tiền trong ví và chọn tài khoản nhận. Nếu chưa có, chọn Thêm tài khoản ngân hàng. Kiểm tra đúng ngân hàng, số tài khoản và trạng thái đủ điều kiện nhận tiền. Tài khoản ngân hàng mới thêm phải chờ 24 giờ mới được dùng để rút tiền. Đúng tài khoản bạn muốn nhận.\n\n2. Nhập số tiền. Nhập số tiền theo số dư: mỗi lần rút từ 2.000 đến 2.000.000 đồng, tối đa 5.000.000 đồng mỗi ngày (nhân viên phải giữ lại tối thiểu 400.000 đồng trong ví làm tiền ký quỹ). Kiểm tra lại rồi chọn Gửi mã OTP. Số tiền yêu cầu đúng và hợp lệ.\n\n3. Xác nhận bằng OTP. Nhập mã 6 số gửi tới email (mã có hiệu lực 5 phút, nhập sai tối đa 5 lần, chỉ gửi lại sau 60 giây), kiểm tra lại số tiền và tài khoản rồi chọn Xác nhận rút tiền. Chỉ dùng Gửi lại mã khi nút khả dụng; không chia sẻ OTP. Đây là OTP rút tiền, khác OTP xác minh ngân hàng. OTP rút tiền khác với bước xác minh tài khoản ngân hàng.\n\n4. Theo dõi kết quả. Kiểm tra trạng thái yêu cầu và lịch sử giao dịch. Đang xử lý chưa phải thành công. Nếu thất bại, đọc lý do và kiểm tra tiền hoàn vào ví. Nếu chưa rõ kết quả, dùng thao tác gửi lại mà app cung cấp và kiểm tra lịch sử trước khi tạo yêu cầu khác. Phân biệt đang xử lý, thành công và thất bại.",
         "text_en": "1. Choose the receiving account. Open Withdraw in your wallet and choose the intended bank account. If none is saved, open Add bank account. Check its verification status and eligibility. The receiving bank account is correct and eligible.\n\n2. Enter the withdrawal amount. Enter an amount within your available balance and the displayed limits. Recheck the amount and receiving account, then tap Send OTP. The requested amount is correct and valid.\n\n3. Confirm with OTP. Enter the six-digit code sent to your email, review the amount and account again, then tap Confirm withdrawal. Use Resend code only when available; never share the code. This OTP confirms the withdrawal, separately from bank-account verification.\n\n4. Track the result. Check the request status and transaction history. Processing is not Success. On failure, read the reason and check the wallet refund. If the result is uncertain, follow the offered retry action and inspect history before creating another request. Distinguish Processing, Success and Failed and reconcile the wallet balance."
       },
       {
@@ -762,6 +762,6 @@
     "keywords": "thanh toán chuyển khoản VietQR QR ví nạp tiền rút tiền ngân hàng OTP tiền mặt hoàn tiền lịch sử liên kết hết hạn",
     "source_document": "CleanWise — Hướng dẫn thanh toán và sử dụng Ví v3; ảnh chụp app khách và hình minh họa có ghi chú",
     "role": "CUSTOMER",
-    "effective_from": "2026-10-25"
+    "effective_from": "2026-12-18"
   }
 ]
