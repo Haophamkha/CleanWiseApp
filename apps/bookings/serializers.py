@@ -226,6 +226,7 @@ class BookingPaymentSerializer(serializers.ModelSerializer):
 
 
 class BookingListSerializer(serializers.ModelSerializer):
+    next_schedule_start = serializers.DateTimeField(read_only=True, allow_null=True)
     service_name = serializers.CharField(
         source='service.name',
         read_only=True,
@@ -240,6 +241,7 @@ class BookingListSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'booking_code', 'service_name',
             'service_code', 'service_section_code', 'service_icon',
+            'next_schedule_start',
             'status', 'payment_status',
             'subtotal_amount', 'discount_amount', 'total_amount', 'created_at',
         ]
