@@ -1,7 +1,7 @@
 [
   {
     "slug": "su-dung-app-khach-hang",
-    "version": 4,
+    "version": 5,
     "title": "Hướng dẫn sử dụng ứng dụng khách hàng CleanWise",
     "summary": "Chọn một trong 11 đề mục để xem 29 bước sử dụng ứng dụng bằng ảnh chụp thật của app khách. Quy trình đặt đơn và thanh toán chi tiết nằm trong các chương riêng.",
     "sections": [
@@ -96,7 +96,7 @@
         "steps": [
           {
             "title": "Đăng nhập khi ứng dụng yêu cầu",
-            "text": "Khi ứng dụng yêu cầu, nhập Số điện thoại và Mật khẩu đã đăng ký, rồi chạm Đăng nhập. Chỉ chọn Đăng nhập với Google khi nút này khả dụng trên phiên bản đang dùng; ảnh mẫu cho thấy nút Google chưa khả dụng. Không chia sẻ mật khẩu hoặc mã xác thực.",
+            "text": "Khi ứng dụng yêu cầu, nhập Số điện thoại và Mật khẩu đã đăng ký, rồi chạm Đăng nhập. Chỉ chọn Đăng nhập với Google khi nút này khả dụng trên phiên bản đang dùng; ảnh mẫu cho thấy nút Google chưa khả dụng. Không chia sẻ mật khẩu hoặc mã xác thực. Phiên đăng nhập có hiệu lực tối đa 7 ngày, hết hạn cần đăng nhập lại; quên mật khẩu thì đặt lại bằng mã OTP gửi qua email (hiệu lực 10 phút, nhập sai tối đa 5 lần).",
             "result": "Đăng nhập thành công sẽ đưa bạn về ứng dụng; kiểm tra đúng tên tài khoản.",
             "title_en": "Sign in when prompted",
             "text_en": "When prompted, enter your registered phone number and password, then tap Sign in. Use Google sign-in only when that button is available in your build; it is unavailable in this sample. Never share passwords or verification codes.",
@@ -176,7 +176,7 @@
             }
           }
         ],
-        "text": "1. Đăng nhập khi ứng dụng yêu cầu. Khi ứng dụng yêu cầu, nhập Số điện thoại và Mật khẩu đã đăng ký, rồi chạm Đăng nhập. Chỉ chọn Đăng nhập với Google khi nút này khả dụng trên phiên bản đang dùng; ảnh mẫu cho thấy nút Google chưa khả dụng. Không chia sẻ mật khẩu hoặc mã xác thực. Đăng nhập thành công sẽ đưa bạn về ứng dụng; kiểm tra đúng tên tài khoản.\n\n2. Mở Thông tin cá nhân. Chạm Cá nhân ở thanh dưới, sau đó chọn Thông tin cá nhân. Biểu mẫu chỉnh sửa thông tin được mở.\n\n3. Sửa và lưu thông tin. Trong Chỉnh sửa thông tin, chọn trường được phép sửa, như Họ và tên đệm, Tên, Số điện thoại hoặc Email. Kiểm tra thông tin rồi chạm Lưu thay đổi. Nút lưu có thể bị vô hiệu hóa khi chưa có thay đổi hoặc dữ liệu chưa hợp lệ. Chỉ xem thì quay lại, không cần lưu. Chờ báo lưu thành công, rồi quay lại kiểm tra thông tin hiển thị.",
+        "text": "1. Đăng nhập khi ứng dụng yêu cầu. Khi ứng dụng yêu cầu, nhập Số điện thoại và Mật khẩu đã đăng ký, rồi chạm Đăng nhập. Chỉ chọn Đăng nhập với Google khi nút này khả dụng trên phiên bản đang dùng; ảnh mẫu cho thấy nút Google chưa khả dụng. Không chia sẻ mật khẩu hoặc mã xác thực. Phiên đăng nhập có hiệu lực tối đa 7 ngày, hết hạn cần đăng nhập lại; quên mật khẩu thì đặt lại bằng mã OTP gửi qua email (hiệu lực 10 phút, nhập sai tối đa 5 lần). Đăng nhập thành công sẽ đưa bạn về ứng dụng; kiểm tra đúng tên tài khoản.\n\n2. Mở Thông tin cá nhân. Chạm Cá nhân ở thanh dưới, sau đó chọn Thông tin cá nhân. Biểu mẫu chỉnh sửa thông tin được mở.\n\n3. Sửa và lưu thông tin. Trong Chỉnh sửa thông tin, chọn trường được phép sửa, như Họ và tên đệm, Tên, Số điện thoại hoặc Email. Kiểm tra thông tin rồi chạm Lưu thay đổi. Nút lưu có thể bị vô hiệu hóa khi chưa có thay đổi hoặc dữ liệu chưa hợp lệ. Chỉ xem thì quay lại, không cần lưu. Chờ báo lưu thành công, rồi quay lại kiểm tra thông tin hiển thị.",
         "text_en": "1. Sign in when prompted. When prompted, enter your registered phone number and password, then tap Sign in. Use Google sign-in only when that button is available in your build; it is unavailable in this sample. Never share passwords or verification codes. After sign-in, check that the displayed account name is correct.\n\n2. Open Personal information. Tap Account in the bottom bar, then Personal information. The profile editing form opens.\n\n3. Edit and save. On Edit profile, change an editable field such as family name, given name, phone number or email. Review the values and tap Save changes. Saving can be disabled when nothing changed or validation is incomplete. Return without saving if you are only inspecting the profile. Wait for confirmation, then return and check the updated details."
       },
       {
@@ -895,6 +895,6 @@
     "keywords": "ứng dụng khách hàng địa chỉ danh mục dịch vụ đơn gói nhiều buổi ví lịch sử thanh toán voucher nhân viên yêu thích trợ lý đánh giá khiếu nại",
     "role": "CUSTOMER",
     "source_document": "CleanWise — Hướng dẫn sử dụng app khách v4; toàn bộ hình là ảnh chụp Android thật, dữ liệu mẫu",
-    "effective_from": "2026-10-25"
+    "effective_from": "2026-12-18"
   }
 ]

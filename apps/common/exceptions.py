@@ -54,6 +54,7 @@ def custom_exception_handler(exc, context):
             status=status.HTTP_409_CONFLICT
         )
     elif isinstance(exc, IntegrityError):
+        logger.error("IntegrityError: %s", exc, exc_info=True)  # LOG_INTEGRITY
 
         response = Response(
             {"detail": "Dữ liệu xung đột với ràng buộc hệ thống (có thể do trùng lặp thao tác)."},

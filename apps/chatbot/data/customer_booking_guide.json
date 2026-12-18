@@ -1,7 +1,7 @@
 [
   {
     "slug": "dat-don-dich-vu",
-    "version": 3,
+    "version": 4,
     "title": "Hướng dẫn đặt đơn dịch vụ CleanWise",
     "summary": "Chọn một trong 15 đề mục để xem từng bước đặt dịch vụ ca lẻ, gói định kỳ, chọn địa chỉ, voucher, thanh toán và kiểm tra đơn bằng ảnh chụp app cùng sơ đồ minh họa.",
     "sections": [
@@ -335,7 +335,7 @@
           },
           {
             "title": "Chọn và xác nhận giờ bắt đầu",
-            "text": "Chạm Giờ bắt đầu hoặc Đổi. Chọn giờ và phút trong khung giờ hiển thị, rồi chạm dấu ✓ ở góc trên bên phải của bảng chọn để lưu. Kiểm tra cả ngày và giờ phải ở tương lai; giờ đang hiển thị cần được xác nhận nếu app vẫn báo thiếu.",
+            "text": "Chạm Giờ bắt đầu hoặc Đổi. Chọn giờ và phút trong khung giờ hiển thị, rồi chạm dấu ✓ ở góc trên bên phải của bảng chọn để lưu. Giờ bắt đầu chỉ nhận từ 08:00 đến 18:00 và phải đặt trước giờ làm tối thiểu 2 giờ; có thể chọn ngay trong ngày hôm nay nếu còn đủ thời gian. Kiểm tra cả ngày và giờ phải ở tương lai; giờ đang hiển thị cần được xác nhận nếu app vẫn báo thiếu.",
             "result": "Giờ đã được lưu và xuất hiện trên biểu mẫu.",
             "title_en": "Choose and confirm the start time",
             "text_en": "Tap Start time or Change. Choose hours and minutes within the displayed range, then tap the check mark at the top right to save. Check that the combined date and time is in the future; confirm the displayed time if the app still reports it missing.",
@@ -363,7 +363,7 @@
             }
           }
         ],
-        "text": "1. Chọn ngày thực hiện. Trong Chọn ngày, chạm ngày phù hợp trong danh sách. Cuộn ngang nếu cần để xem các ngày tiếp theo. Chọn trong những ngày được app cho phép. Ngày mong muốn được chọn trên biểu mẫu.\n\n2. Chọn và xác nhận giờ bắt đầu. Chạm Giờ bắt đầu hoặc Đổi. Chọn giờ và phút trong khung giờ hiển thị, rồi chạm dấu ✓ ở góc trên bên phải của bảng chọn để lưu. Kiểm tra cả ngày và giờ phải ở tương lai; giờ đang hiển thị cần được xác nhận nếu app vẫn báo thiếu. Giờ đã được lưu và xuất hiện trên biểu mẫu.",
+        "text": "1. Chọn ngày thực hiện. Trong Chọn ngày, chạm ngày phù hợp trong danh sách. Cuộn ngang nếu cần để xem các ngày tiếp theo. Chọn trong những ngày được app cho phép. Ngày mong muốn được chọn trên biểu mẫu.\n\n2. Chọn và xác nhận giờ bắt đầu. Chạm Giờ bắt đầu hoặc Đổi. Chọn giờ và phút trong khung giờ hiển thị, rồi chạm dấu ✓ ở góc trên bên phải của bảng chọn để lưu. Giờ bắt đầu chỉ nhận từ 08:00 đến 18:00 và phải đặt trước giờ làm tối thiểu 2 giờ; có thể chọn ngay trong ngày hôm nay nếu còn đủ thời gian. Kiểm tra cả ngày và giờ phải ở tương lai; giờ đang hiển thị cần được xác nhận nếu app vẫn báo thiếu. Giờ đã được lưu và xuất hiện trên biểu mẫu.",
         "text_en": "1. Choose the service date. Under Choose date, tap an available date. Scroll horizontally if needed to see later dates. Use a date allowed by the app. The intended date is selected.\n\n2. Choose and confirm the start time. Tap Start time or Change. Choose hours and minutes within the displayed range, then tap the check mark at the top right to save. Check that the combined date and time is in the future; confirm the displayed time if the app still reports it missing. The start time is saved in the form."
       },
       {
@@ -396,7 +396,7 @@
           },
           {
             "title": "Chọn giờ và thời gian mỗi buổi",
-            "text": "Mở Giờ bắt đầu, chọn giờ/phút và chạm dấu ✓ để lưu. Chọn Thời gian mỗi buổi theo nhu cầu; thời lượng này áp dụng cho từng buổi trong gói.",
+            "text": "Mở Giờ bắt đầu, chọn giờ/phút và chạm dấu ✓ để lưu (giờ bắt đầu từ 08:00 đến 18:00, đặt trước tối thiểu 2 giờ). Chọn Thời gian mỗi buổi theo nhu cầu; thời lượng này áp dụng cho từng buổi trong gói.",
             "result": "Giờ bắt đầu và thời lượng mỗi buổi đã được chọn.",
             "title_en": "Choose the time and visit duration",
             "text_en": "Open Start time, choose hours and minutes and tap the check mark to save. Choose the duration for each visit in the package.",
@@ -425,7 +425,7 @@
           },
           {
             "title": "Chọn thời hạn và kiểm tra số buổi",
-            "text": "Chọn Thời hạn gói rồi nhấn Đặt dịch vụ khi thông tin hợp lệ. Ở màn xác nhận, kiểm tra lịch, thời hạn, Giá dịch vụ theo số buổi và Tổng thanh toán. Ví dụ trong ảnh là gói 1 tháng, 4 buổi; số buổi thực tế phụ thuộc lịch của bạn.",
+            "text": "Chọn Thời hạn gói (1 tháng = 4 tuần, 2 tháng = 8 tuần, 3 tháng = 12 tuần, 6 tháng = 24 tuần; chiết khấu lần lượt 0%, 5%, 10%, 20%) rồi nhấn Đặt dịch vụ khi thông tin hợp lệ. Ở màn xác nhận, kiểm tra lịch, thời hạn, Giá dịch vụ theo số buổi và Tổng thanh toán. Ví dụ trong ảnh là gói 1 tháng, 4 buổi; số buổi thực tế phụ thuộc lịch của bạn.",
             "result": "Bạn đã kiểm tra chi phí của cả gói, thay vì chỉ giá một buổi.",
             "title_en": "Choose the term and check the visit count",
             "text_en": "Choose the package term, then tap Book service when all information is complete. On confirmation, check the schedule, term, service price for the displayed visit count and total. The image shows an example one-month, four-visit package; your count depends on the schedule.",
@@ -453,7 +453,7 @@
             }
           }
         ],
-        "text": "1. Chọn ngày thực hiện hàng tuần. Với gói tháng, chọn một hoặc nhiều ngày trong Ngày thực hiện hàng tuần. Kiểm tra những ngày đang được đánh dấu. Các ngày trong tuần đúng với lịch bạn muốn.\n\n2. Chọn giờ và thời gian mỗi buổi. Mở Giờ bắt đầu, chọn giờ/phút và chạm dấu ✓ để lưu. Chọn Thời gian mỗi buổi theo nhu cầu; thời lượng này áp dụng cho từng buổi trong gói. Giờ bắt đầu và thời lượng mỗi buổi đã được chọn.\n\n3. Chọn thời hạn và kiểm tra số buổi. Chọn Thời hạn gói rồi nhấn Đặt dịch vụ khi thông tin hợp lệ. Ở màn xác nhận, kiểm tra lịch, thời hạn, Giá dịch vụ theo số buổi và Tổng thanh toán. Ví dụ trong ảnh là gói 1 tháng, 4 buổi; số buổi thực tế phụ thuộc lịch của bạn. Bạn đã kiểm tra chi phí của cả gói, thay vì chỉ giá một buổi.",
+        "text": "1. Chọn ngày thực hiện hàng tuần. Với gói tháng, chọn một hoặc nhiều ngày trong Ngày thực hiện hàng tuần. Kiểm tra những ngày đang được đánh dấu. Các ngày trong tuần đúng với lịch bạn muốn.\n\n2. Chọn giờ và thời gian mỗi buổi. Mở Giờ bắt đầu, chọn giờ/phút và chạm dấu ✓ để lưu (giờ bắt đầu từ 08:00 đến 18:00, đặt trước tối thiểu 2 giờ). Chọn Thời gian mỗi buổi theo nhu cầu; thời lượng này áp dụng cho từng buổi trong gói. Giờ bắt đầu và thời lượng mỗi buổi đã được chọn.\n\n3. Chọn thời hạn và kiểm tra số buổi. Chọn Thời hạn gói (1 tháng = 4 tuần, 2 tháng = 8 tuần, 3 tháng = 12 tuần, 6 tháng = 24 tuần; chiết khấu lần lượt 0%, 5%, 10%, 20%) rồi nhấn Đặt dịch vụ khi thông tin hợp lệ. Ở màn xác nhận, kiểm tra lịch, thời hạn, Giá dịch vụ theo số buổi và Tổng thanh toán. Ví dụ trong ảnh là gói 1 tháng, 4 buổi; số buổi thực tế phụ thuộc lịch của bạn. Bạn đã kiểm tra chi phí của cả gói, thay vì chỉ giá một buổi.",
         "text_en": "1. Choose recurring weekdays. For a monthly package, select one or more weekdays. Review the days marked as selected. The selected weekdays match your intended schedule.\n\n2. Choose the time and visit duration. Open Start time, choose hours and minutes and tap the check mark to save. Choose the duration for each visit in the package. Both the start time and visit duration are selected.\n\n3. Choose the term and check the visit count. Choose the package term, then tap Book service when all information is complete. On confirmation, check the schedule, term, service price for the displayed visit count and total. The image shows an example one-month, four-visit package; your count depends on the schedule. You have reviewed the whole package price, not just one visit."
       },
       {
@@ -647,7 +647,7 @@
           },
           {
             "title": "Chọn một người hoặc bỏ qua",
-            "text": "Chọn một nhân viên trong danh sách để gửi yêu cầu riêng, hoặc đóng bảng để tiếp tục không chọn. Gửi yêu cầu chưa đồng nghĩa nhân viên đã nhận việc; kiểm tra kết quả trong đơn.",
+            "text": "Chọn một nhân viên trong danh sách để gửi yêu cầu riêng, hoặc đóng bảng để tiếp tục không chọn. Gửi yêu cầu chưa đồng nghĩa nhân viên đã nhận việc; kiểm tra kết quả trong đơn. Nhân viên được chọn có 1 giờ để nhận; nếu từ chối hoặc hết thời gian, đơn được mở cho các nhân viên khác và bạn được thông báo.",
             "result": "Lựa chọn đã được ghi nhận; bạn vẫn cần theo dõi nhận việc.",
             "title_en": "Choose a worker or skip",
             "text_en": "Select one listed worker to send a private request, or close the picker to continue without one. Sending a request does not establish acceptance; check the booking.",
@@ -669,7 +669,7 @@
             }
           }
         ],
-        "text": "1. Mở Chọn nhân viên. Cuộn xuống Nhân viên yêu thích trong màn xác nhận, rồi chạm Chọn nhân viên. Danh sách phụ thuộc dịch vụ, địa chỉ và nhân viên phù hợp. Bảng nhân viên yêu thích phù hợp được mở.\n\n2. Chọn một người hoặc bỏ qua. Chọn một nhân viên trong danh sách để gửi yêu cầu riêng, hoặc đóng bảng để tiếp tục không chọn. Gửi yêu cầu chưa đồng nghĩa nhân viên đã nhận việc; kiểm tra kết quả trong đơn. Lựa chọn đã được ghi nhận; bạn vẫn cần theo dõi nhận việc.",
+        "text": "1. Mở Chọn nhân viên. Cuộn xuống Nhân viên yêu thích trong màn xác nhận, rồi chạm Chọn nhân viên. Danh sách phụ thuộc dịch vụ, địa chỉ và nhân viên phù hợp. Bảng nhân viên yêu thích phù hợp được mở.\n\n2. Chọn một người hoặc bỏ qua. Chọn một nhân viên trong danh sách để gửi yêu cầu riêng, hoặc đóng bảng để tiếp tục không chọn. Gửi yêu cầu chưa đồng nghĩa nhân viên đã nhận việc; kiểm tra kết quả trong đơn. Nhân viên được chọn có 1 giờ để nhận; nếu từ chối hoặc hết thời gian, đơn được mở cho các nhân viên khác và bạn được thông báo. Lựa chọn đã được ghi nhận; bạn vẫn cần theo dõi nhận việc.",
         "text_en": "1. Open Choose worker. Scroll to Favorite workers on confirmation and tap Choose worker. Availability depends on the service, address and eligible workers. The eligible favorite worker picker opens.\n\n2. Choose a worker or skip. Select one listed worker to send a private request, or close the picker to continue without one. Sending a request does not establish acceptance; check the booking. Your choice is recorded; worker acceptance still needs checking."
       },
       {
@@ -978,7 +978,7 @@
           },
           {
             "title": "Bổ sung địa chỉ và chọn thời gian hợp lệ",
-            "text": "Kiểm tra ô địa chỉ, ngày và giờ bắt đầu; dịch vụ chuyển nhà cần đủ cả nơi đi và đến. Với dịch vụ một lần, chọn ngày giờ ở tương lai. Mở xác nhận lại và kiểm tra trước khi Đặt dịch vụ.",
+            "text": "Kiểm tra ô địa chỉ, ngày và giờ bắt đầu; dịch vụ chuyển nhà cần đủ cả nơi đi và đến. Với dịch vụ một lần, chọn ngày giờ ở tương lai, trong khung 08:00-18:00 và cách hiện tại tối thiểu 2 giờ. Mở xác nhận lại và kiểm tra trước khi Đặt dịch vụ.",
             "result": "Địa chỉ và lịch đã đủ, hợp lệ và đúng nhu cầu.",
             "title_en": "Complete addresses and a valid time",
             "text_en": "Check the address, date and start time. Moving requires both pickup and delivery addresses. A single visit must start in the future. Reopen confirmation and review before posting.",
@@ -1006,7 +1006,7 @@
             }
           }
         ],
-        "text": "1. Đọc đúng trường được báo thiếu. Nếu app báo Thiếu thông tin, đọc trường được nêu rồi quay lại biểu mẫu. Ảnh minh họa lỗi thiếu Giờ bắt đầu: mở bộ chọn giờ và chạm dấu ✓ để xác nhận giá trị. Bạn biết trường cần bổ sung thay vì gửi lại biểu mẫu chưa đủ.\n\n2. Bổ sung địa chỉ và chọn thời gian hợp lệ. Kiểm tra ô địa chỉ, ngày và giờ bắt đầu; dịch vụ chuyển nhà cần đủ cả nơi đi và đến. Với dịch vụ một lần, chọn ngày giờ ở tương lai. Mở xác nhận lại và kiểm tra trước khi Đặt dịch vụ. Địa chỉ và lịch đã đủ, hợp lệ và đúng nhu cầu.",
+        "text": "1. Đọc đúng trường được báo thiếu. Nếu app báo Thiếu thông tin, đọc trường được nêu rồi quay lại biểu mẫu. Ảnh minh họa lỗi thiếu Giờ bắt đầu: mở bộ chọn giờ và chạm dấu ✓ để xác nhận giá trị. Bạn biết trường cần bổ sung thay vì gửi lại biểu mẫu chưa đủ.\n\n2. Bổ sung địa chỉ và chọn thời gian hợp lệ. Kiểm tra ô địa chỉ, ngày và giờ bắt đầu; dịch vụ chuyển nhà cần đủ cả nơi đi và đến. Với dịch vụ một lần, chọn ngày giờ ở tương lai, trong khung 08:00-18:00 và cách hiện tại tối thiểu 2 giờ. Mở xác nhận lại và kiểm tra trước khi Đặt dịch vụ. Địa chỉ và lịch đã đủ, hợp lệ và đúng nhu cầu.",
         "text_en": "1. Read the missing field message. If the app reports Missing information, read the specified field and return to the form. The screenshot shows a missing start time: open its picker and tap the check mark to confirm. You know which field must be completed before continuing.\n\n2. Complete addresses and a valid time. Check the address, date and start time. Moving requires both pickup and delivery addresses. A single visit must start in the future. Reopen confirmation and review before posting. The address and schedule are complete, valid and correct."
       },
       {
@@ -1125,6 +1125,6 @@
     "keywords": "đặt đơn đặt dịch vụ ca lẻ gói tháng định kỳ chuyển nhà địa chỉ lịch voucher nhân viên yêu thích thanh toán thiếu thông tin mất mạng",
     "source_document": "CleanWise — Hướng dẫn đặt đơn v3; ảnh chụp Android và sơ đồ theo bản phác thảo đã duyệt",
     "role": "CUSTOMER",
-    "effective_from": "2026-10-25"
+    "effective_from": "2026-12-18"
   }
 ]
