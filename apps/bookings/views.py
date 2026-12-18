@@ -1,4 +1,5 @@
-from django.db.models import Prefetch
+from django.db.models import OuterRef, Prefetch, Subquery
+from django.db.models.functions import Coalesce
 from django.shortcuts import get_object_or_404
 
 from rest_framework import generics, status
@@ -21,7 +22,7 @@ from .schemas import (
     BOOKING_CUSTOMER_SCHEMA,
     BOOKING_DETAIL_CUSTOMER_SCHEMA,
 )
-from .models import Booking
+from .models import Booking, BookingSchedule
 from .serializers import (
     BookingCreateSerializer,
     BookingDetailSerializer,
@@ -78,12 +79,24 @@ class BookingListCreateView(generics.GenericAPIView):
     def get_queryset(self):
         run_lazy_expiry()
 
+        schedules = BookingSchedule.objects.filter(booking_id=OuterRef('pk'))
+        next_schedule = schedules.filter(
+            status__in=[BookingSchedule.Status.PENDING, BookingSchedule.Status.IN_PROGRESS],
+        ).order_by('scheduled_start', 'pk')
+
         queryset = (
             Booking.objects
             .filter(
                 customer=self.request.user,
             )
             .select_related('service')
+            .annotate(
+                next_schedule_start=Coalesce(
+                    Subquery(next_schedule.values('scheduled_start')[:1]),
+                    # Historical orders retain their last scheduled work date.
+                    Subquery(schedules.order_by('-scheduled_start', '-pk').values('scheduled_start')[:1]),
+                ),
+            )
             .order_by('-created_at')
         )
 
